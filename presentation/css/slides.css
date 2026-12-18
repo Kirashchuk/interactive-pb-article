@@ -139,7 +139,7 @@ html.deck-mode .novelty { grid-column: 1 / -1; }
 /* ---------- 11. частка ---------- */
 .waffle-wrap { display: flex; flex-direction: column; gap: 8px; }
 .waffle { width: 100%; display: block; }
-.wf { fill: var(--surface-2); }
+.wf { fill: color-mix(in srgb, var(--ink) 9%, var(--surface)); }
 .wf.on { fill: var(--amber); }
 .waffle-cap { margin: 0; font-size: clamp(14px, 1.05vw, 17px); color: var(--ink-2); }
 .waffle-cap b { color: var(--ink); }
@@ -251,7 +251,8 @@ html.deck-mode .concl { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .linkcard b { font: 600 17px var(--f-body); }
 .linkcard em { font-style: normal; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
 .author-end { margin: 8px 0 0; font: 600 clamp(18px, 1.5vw, 24px) var(--f-disp); }
-.refs { margin: 0; padding-left: 1.4em; display: grid; grid-template-columns: 1fr; gap: 6px 26px; font-size: clamp(12.5px, .9vw, 14.5px); color: var(--ink-2); line-height: 1.4; }
+.refs { margin: 0; padding-left: 2.2em; display: grid; grid-template-columns: 1fr; gap: 6px 26px; font-size: clamp(12.5px, .9vw, 14.5px); color: var(--ink-2); line-height: 1.4; }
+.refs li.refs-more { list-style: none; color: var(--muted); font-style: italic; }
 .refs li::marker { color: var(--faint); font-family: var(--f-mono); font-size: .85em; }
 html.deck-mode .sources { grid-template-columns: minmax(240px, 30%) 1fr; }
 html.deck-mode .refs { grid-template-columns: 1fr 1fr; align-content: start; overflow: auto; min-height: 0; font-size: clamp(13px, 1vw, 16px); gap: 10px 32px; }

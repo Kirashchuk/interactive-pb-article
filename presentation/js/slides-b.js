@@ -534,7 +534,7 @@ function loadQr() {
   if (!qrLib) {
     qrLib = new Promise((resolve, reject) => {
       const sc = document.createElement("script");
-      sc.src = "https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js";
+      sc.src = "../vendor/qrcode-generator-1.4.4.js"; // локальна копія (MIT), без CDN
       sc.onload = () => (window.qrcode ? resolve(window.qrcode) : reject(new Error("qrcode")));
       sc.onerror = reject;
       document.head.appendChild(sc);

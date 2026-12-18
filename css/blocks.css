@@ -270,3 +270,10 @@
 .pb-cap.pb-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 24px; align-items: start; }
 .pb-cap.pb-row .note { grid-column: 2; }
 @media (max-width: 700px) { .pb-cap.pb-row { grid-template-columns: 1fr; } .pb-cap.pb-row .note { grid-column: auto; } }
+.hero-atlas {
+  display: inline-flex; align-items: center; padding: 11px 18px; border-radius: 11px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 85%, transparent); color: var(--ink);
+  font: 500 15px/1.2 var(--f-body); text-decoration: none; transition: border-color .2s, color .2s, transform .2s;
+}
+.hero-atlas:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
+.hero-atlas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }

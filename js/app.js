@@ -7,12 +7,14 @@ import { initShare } from './share.js';
 import { initIntl } from './intl.js';
 import { initContours } from './sheet.js';
 import { initAtlas } from './atlas.js';
+import { initToc } from './toc.js';
 
 async function main() {
   initTheme();
   initProgress();
   initReveal();
   initContours(document.getElementById('hero-contours'));
+  initToc();
 
   let data, geo, analytics;
   try {
