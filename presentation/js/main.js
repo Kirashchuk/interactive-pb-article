@@ -1,11 +1,12 @@
 // Точка входу: дані → картооснова → ініціалізація слайдів → навігація
 import { initDeck, initTheme } from "./deck.js";
 import { setGeo } from "./map.js";
-import { setCityData } from "./city.js";
+import { setCityData, initCitySearch } from "./city.js";
 import * as A from "./slides-a.js";
 import * as B from "./slides-b.js";
+import { relations, compare } from "./explore.js";
 
-const INIT = { ...A, ...B };
+const INIT = { ...A, ...B, relations, compare };
 
 async function boot() {
   initTheme();
@@ -16,6 +17,7 @@ async function boot() {
   setGeo(geo);
   setCityData(data);
   document.getElementById("drawer").inert = true;
+  initCitySearch([document.getElementById("find-btn")]);
 
   const inst = new Map();
   const renderAll = () => inst.forEach((v, el) => { try { v?.render?.(); } catch (e) { console.error(el.id, e); } });

@@ -1,6 +1,6 @@
 // Слайди 11–20: частка, картосхема, групи, війна, реалізація, голоси, типологія, теми, реєстр
 /* global d3 */
-import { box, esc, fmtInt, fmt1, fmtPct, row, tipOn, reduceMotion, animate, REGION_LABEL, TYPE_SHORT, TR_LABEL, POST_LABEL } from "./util.js";
+import { box, esc, fmtInt, fmt1, fmtPct, plural, row, tipOn, reduceMotion, animate, REGION_LABEL, TYPE_SHORT, TR_LABEL, POST_LABEL } from "./util.js";
 import { baseMap, cityLabels, shapePath, drawContours } from "./map.js";
 import { openCity } from "./city.js";
 
@@ -32,7 +32,8 @@ export function share(el, data) {
     const { w, h } = box(svg);
     const s = d3.select(svg).attr("viewBox", `0 0 ${w} ${h}`);
     s.selectAll("*").remove();
-    const mg = { t: 22, r: 54, b: 24, l: Math.min(126, w * 0.3) };
+    const slim = w < 480;   // телефон: легенда над графіком, а не поверх рядків
+    const mg = { t: slim ? 46 : 22, r: 54, b: 24, l: Math.min(126, w * 0.3) };
     const x = d3.scaleLinear([0, 0.9], [mg.l, w - mg.r]);
     const y = d3.scaleBand(rows.map((c) => c.name), [mg.t, h - mg.b]).padding(0.25);
     s.append("g").attr("class", "ax grid").attr("transform", `translate(0,${h - mg.b})`)
@@ -57,12 +58,13 @@ export function share(el, data) {
     g.append("text").attr("class", "vlbl").attr("x", (c) => x(Math.max(c.share, d3.max(vals(c)) ?? 0)) + 10).attr("y", 4)
       .style("font-size", Math.min(11.5, y.step() * 0.72) + "px").text((c) => dec(c.share));
     tipOn(g, (c) => cityTip(c, row("зважена частка", fmtPct(c.share, 3)) + Object.entries(c.sh).map(([yy, v]) => row(yy, fmtPct(v, 3))).join("") + row("грн на мешканця", fmt1(c.uah))));
-    const lg = s.append("g").attr("transform", `translate(${w - mg.r - 250},${h - mg.b - 52})`);
-    lg.append("rect").attr("x", -10).attr("y", -16).attr("width", 260).attr("height", 44).attr("rx", 8).style("fill", "var(--surface)").style("stroke", "var(--line)");
+    const lg = s.append("g").attr("transform", slim ? "translate(2,12)" : `translate(${w - mg.r - 250},${h - mg.b - 52})`);
+    if (!slim) lg.append("rect").attr("x", -10).attr("y", -16).attr("width", 260).attr("height", 44).attr("rx", 8).style("fill", "var(--surface)").style("stroke", "var(--line)");
+    const [x2, y2] = slim ? [188, 0] : [0, 18];
     lg.append("circle").attr("cx", 4).attr("cy", -2).attr("r", 5).style("fill", "var(--ink-2)");
     lg.append("text").attr("class", "annot").attr("x", 14).attr("y", 2).text("зважена частка 2018–2021");
-    lg.append("circle").attr("cx", 4).attr("cy", 16).attr("r", 2.2).style("fill", "var(--surface)").style("stroke", "var(--ink-2)");
-    lg.append("text").attr("class", "annot").attr("x", 14).attr("y", 20).text("значення за окремі роки");
+    lg.append("circle").attr("cx", x2 + 4).attr("cy", y2 - 2).attr("r", 2.2).style("fill", "var(--surface)").style("stroke", "var(--ink-2)");
+    lg.append("text").attr("class", "annot").attr("x", x2 + 14).attr("y", y2 + 2).text(slim ? "окремі роки" : "значення за окремі роки");
   }
   render();
   return {
@@ -117,8 +119,7 @@ export function choropleth(el, data) {
       .style("stroke", (c) => (c.uah == null ? "var(--muted)" : "var(--surface)")).attr("stroke-width", 1.4).style("fill", fill);
     tipOn(dots, (c) => cityTip(c, row("частка", fmtPct(c.share)) + row("грн на мешканця", c.uah == null ? "—" : fmt1(c.uah)) + row("заявок на 1 тис.", dec(c.appsK)) + row("зіставних пар", c.pairs)));
     dots.on("click", (e, c) => openCity(c.name));
-    labels = cityLabels(m.top, cs, m.proj, (c) => (c.uah == null ? 5 : rS(c.uah)), m.w > 640 ? null : new Set(cs.filter((c) => c.pop > 400000).map((c) => c.name)))
-      .classed("small", (c) => c.pop < 200000);
+    labels = cityLabels(m.top, cs, m.proj, (c) => (c.uah == null ? 5 : rS(c.uah)), { small: (c) => c.pop < 200000 || m.w < 640, leader: m.w > 640 });
     paint();
   }
   el.querySelectorAll("[data-cm]").forEach((b) => b.addEventListener("click", () => {
@@ -223,10 +224,13 @@ export function war(el, data) {
     dots.on("click", (e, c) => openCity(c.name));
     occ.style("pointer-events", "stroke").attr("stroke-width", 6).style("stroke-opacity", 1);
     tipOn(occ, (c) => cityTip(c, row("стан", "окупація після 24.02.2022")));
-    cityLabels(m.top, cs, m.proj, (c) => r(c) + (c.post === "occupied" ? 4 : 0), new Set(cs.filter((c) => c.post !== "none" || c.name === "Київ").map((c) => c.name)))
-      .classed("small", (c) => c.post === "none");
-    // Вставка: кошти за роками, ціни 2021 р.
-    const iw = Math.min(250, m.w * 0.3), ih = 104, ix = 14, iy = m.h - ih - 24;
+    // Вставка: кошти за роками, ціни 2021 р. Її місце підписи обходять
+    const iw = m.w < 620 ? 186 : Math.min(250, m.w * 0.3), ih = 104, ix = 14, iy = m.h - ih - 24;
+    cityLabels(m.top, cs, m.proj, (c) => r(c) + (c.post === "occupied" ? 4 : 0), {
+      keep: [{ x0: ix, y0: iy, x1: ix + iw, y1: iy + ih }],
+      names: new Set(cs.filter((c) => c.post !== "none" || c.name === "Київ").map((c) => c.name)),
+      small: (c) => c.post === "none" || m.w < 560,
+    });
     const ins = m.s.append("g").attr("transform", `translate(${ix},${iy})`);
     ins.append("rect").attr("width", iw).attr("height", ih).attr("rx", 10).style("fill", "var(--surface)").style("stroke", "var(--line)");
     ins.append("text").attr("class", "annot").attr("x", 10).attr("y", 17).style("font-size", "11px").text("Кошти, млн грн (ціни 2021 р.)");
@@ -254,25 +258,27 @@ export function implementation(el, data) {
     const { w, h } = box(svg);
     const s = d3.select(svg).attr("viewBox", `0 0 ${w} ${h}`);
     s.selectAll("*").remove();
-    const mg = { t: 8, r: 56, b: 8, l: Math.min(270, w * 0.38) };
+    const slim = w < 480, top = slim ? 27 : 0;   // телефон: підпис над смугою, щоб не обрізати його
+    const mg = { t: 8, r: slim ? 44 : 56, b: 8, l: slim ? 0 : Math.min(270, w * 0.38) };
     const x = d3.scaleLinear([0, 1], [mg.l, w - mg.r]);
-    const y = d3.scaleBand(R.map((d, i) => i), [mg.t, h - mg.b]).padding(0.3);
+    const y = d3.scaleBand(R.map((d, i) => i), [mg.t, h - mg.b]).padding(slim ? 0.2 : 0.3);
+    const bh = y.bandwidth() - top, mid = top + bh / 2, room = slim ? w : mg.l - 16;
     const g = s.append("g").selectAll("g").data(R).join("g").attr("transform", (d, i) => `translate(0,${y(i)})`);
-    g.append("text").attr("class", "im-c").attr("x", mg.l - 12).attr("y", y.bandwidth() / 2 - 2).attr("text-anchor", "end")
-      .text((d) => `${d.city} · ${d.cohort}`).each(function () { trim(this, mg.l - 16); });
-    g.append("text").attr("class", "im-s").attr("x", mg.l - 12).attr("y", y.bandwidth() / 2 + 13).attr("text-anchor", "end").text((d) => `${d.src} · ${d.asof}`)
-      .each(function () { trim(this, mg.l - 16); });
+    g.append("text").attr("class", "im-c").attr("x", slim ? 0 : mg.l - 12).attr("y", slim ? 9 : mid - 2).attr("text-anchor", slim ? "start" : "end")
+      .text((d) => `${d.city} · ${d.cohort}`).each(function () { trim(this, room); });
+    g.append("text").attr("class", "im-s").attr("x", slim ? 0 : mg.l - 12).attr("y", slim ? 21 : mid + 13).attr("text-anchor", slim ? "start" : "end").text((d) => `${d.src} · ${d.asof}`)
+      .each(function () { trim(this, room); });
     g.each(function (d) {
       let acc = 0;
       const segs = ST.map(([k, t]) => { const o = { k, t, v: d[k], x0: acc / d.n, d }; acc += d[k]; o.x1 = acc / d.n; return o; }).filter((o) => o.v > 0);
-      const sg = d3.select(this).selectAll("rect").data(segs).join("rect").attr("x", (o) => x(o.x0)).attr("y", 0).attr("height", y.bandwidth())
+      const sg = d3.select(this).selectAll("rect").data(segs).join("rect").attr("x", (o) => x(o.x0)).attr("y", top).attr("height", bh)
         .attr("width", 0).style("fill", (o) => `var(--st-${o.k})`);
       animate(sg, (t) => t.attr("width", (o) => Math.max(1, x(o.x1) - x(o.x0) - 1.5)), { duration: 700 });
       tipOn(sg, (o) => `<b>${esc(o.d.city)} · ${esc(o.d.cohort)}</b>${row(o.t, `${fmtInt(o.v)} з ${fmtInt(o.d.n)} (${fmt1((o.v / o.d.n) * 100)}%)`)}${row("станом на", o.d.asof)}${row("джерело", o.d.src)}`);
       d3.select(this).selectAll("text.p").data(segs.filter((o) => x(o.x1) - x(o.x0) > 40)).join("text").attr("class", "im-p")
-        .attr("x", (o) => x(o.x0) + 6).attr("y", y.bandwidth() / 2 + 4).text((o) => `${Math.round((o.v / o.d.n) * 100)}%`);
+        .attr("x", (o) => x(o.x0) + 6).attr("y", mid + 4).text((o) => `${Math.round((o.v / o.d.n) * 100)}%`);
     });
-    g.append("text").attr("class", "vlbl muted").attr("x", w - mg.r + 8).attr("y", y.bandwidth() / 2 + 4).text((d) => fmtInt(d.n));
+    g.append("text").attr("class", "vlbl muted").attr("x", w - mg.r + 8).attr("y", mid + 4).text((d) => fmtInt(d.n));
   }
   render();
   return { render };
@@ -316,7 +322,8 @@ export function votes(el, data) {
     const { w, h } = box(svg);
     const s = d3.select(svg).attr("viewBox", `0 0 ${w} ${h}`);
     s.selectAll("*").remove();
-    const mg = { t: 18, r: 50, b: 22, l: Math.min(128, w * 0.3) };
+    const slim = w < 480;
+    const mg = { t: 18, r: 50, b: 22, l: slim ? 116 : Math.min(128, w * 0.3) };
     const x = d3.scaleLinear([0, 380], [mg.l, w - mg.r]);
     const y = d3.scaleBand(rows.map((c) => c.name), [mg.t, h - mg.b]).padding(0.22);
     s.append("g").attr("class", "ax grid").attr("transform", `translate(0,${h - mg.b})`).call(d3.axisBottom(x).ticks(4).tickSize(-(h - mg.t - mg.b)));
@@ -326,12 +333,13 @@ export function votes(el, data) {
       .style("font-size", Math.min(12, y.step() * 0.78) + "px").style("font-weight", (c) => (c.name === "Київ" ? 700 : null)).text((c) => c.name);
     const b = g.append("rect").attr("x", mg.l).attr("height", y.bandwidth()).attr("rx", 2).style("fill", (c) => `var(--rg-${c.region})`).attr("width", 0);
     animate(b, (t) => t.attr("width", (c) => Math.max(0, x(c.votes[year]) - mg.l)));
-    g.append("text").attr("class", "vlbl").attr("x", (c) => x(c.votes[year]) + 5).attr("y", y.bandwidth() / 2 + 4)
-      .style("font-size", Math.min(11.5, y.step() * 0.75) + "px").text((c) => fmt1(c.votes[year]));
     tipOn(g, (c) => cityTip(c, Object.entries(c.votes).map(([yy, v]) => row(yy, fmt1(v))).join("")));
     s.append("line").attr("x1", x(VM[year].median)).attr("x2", x(VM[year].median)).attr("y1", mg.t - 6).attr("y2", h - mg.b).style("stroke", "var(--amber)").attr("stroke-width", 2);
+    s.append("g").selectAll("text").data(rows).join("text").attr("class", "vlbl halo").attr("x", (c) => x(c.votes[year]) + 5)
+      .attr("y", (c) => y(c.name) + y.bandwidth() / 2 + 4).style("pointer-events", "none")
+      .style("font-size", Math.min(11.5, y.step() * 0.75) + "px").text((c) => fmt1(c.votes[year]));
     s.append("text").attr("class", "annot").attr("x", x(VM[year].median) + 5).attr("y", mg.t - 6).style("fill", "var(--amber)").style("font-weight", 600).text(`медіана ${fmt1(VM[year].median)}`);
-    const lg = s.append("g").attr("transform", `translate(${w - mg.r - 150},${h - mg.b - 70})`);
+    const lg = s.append("g").attr("transform", `translate(${slim ? w - 112 : w - mg.r - 150},${h - mg.b - 70})`);
     ["W", "C", "SE"].forEach((k, i) => {
       lg.append("rect").attr("x", 0).attr("y", i * 18).attr("width", 10).attr("height", 10).attr("rx", 2).style("fill", `var(--rg-${k})`);
       lg.append("text").attr("class", "annot").attr("x", 16).attr("y", i * 18 + 9).text(REGION_LABEL[k]);
@@ -341,43 +349,142 @@ export function votes(el, data) {
   return { render };
 }
 
-// ---------- 17. Типологія ----------
+// ---------- 17. Типологія: карта й площина типів ----------
 const TQ = [["sv", "sn"], ["pv", "pn"]];
+const TH0 = { years: 6, share: 0.3 }; // пороги статті
 export function typology(el, data) {
-  const svg = el.querySelector("#type-map"), matrix = el.querySelector("#type-matrix"), legend = el.querySelector("#type-legend");
+  const svg = el.querySelector("#type-map"), matrix = el.querySelector("#type-matrix"), legend = el.querySelector("#type-legend"), ctl = el.querySelector("#type-ctl");
   const cs = data.cities;
-  let filter = null, shapes, labels;
+  let filter = null, shapes, labels, view = "map", th = { ...TH0 };
+  const stage = el.querySelector(".x-type");
+  stage.classList.add("is-map");
   const icon = (k, c) => `<svg width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true"><path d="${shapePath(k, 6.2)}" fill="${c}"/></svg>`;
-  const meanTr = (k) => d3.mean(cs.filter((c) => c.type === k), (c) => c.tr);
-  matrix.innerHTML = `<span></span><span class="mh">суттєва вага<br><em>≥ 0,30%</em></span><span class="mh">незначна вага<br><em>&lt; 0,30%</em></span>` +
-    TQ.map((rw, i) => `<span class="mh row">${i ? "переривчаста" : "стала"}<br><em>${i ? "&lt; 6 років" : "≥ 6 років"}</em></span>` + rw.map((k) => {
-      const list = cs.filter((c) => c.type === k);
-      return `<button type="button" class="mq" data-t="${k}" aria-pressed="false">
-        <span class="mq-top">${icon(k, `var(--t-${k})`)}<b>${list.length}</b><em>прозорість ${fmt1(meanTr(k))}</em></span>
-        <span class="mq-c">${list.map((c) => esc(c.name)).join(", ")}</span></button>`;
-    }).join("")).join("");
+  const years = (n) => `${n} ${plural(n, "рік", "роки", "років")}`;
+  const isBase = () => th.years === TH0.years && Math.abs(th.share - TH0.share) < 1e-9;
+  // За порогами статті беремо тип із бази; за зміненими — рахуємо за тим самим правилом
+  const typeOf = (c) => (c.type === "na" || isBase() ? c.type : (c.winYears >= th.years ? "s" : "p") + (c.share >= th.share - 1e-9 ? "v" : "n"));
+
+  ctl.innerHTML = `<div class="seg" role="group" aria-label="Подання типології">
+      <button type="button" data-tv="map" aria-pressed="true">Карта</button><button type="button" data-tv="plane" aria-pressed="false">Площина типів</button></div>
+    <div class="x-th" hidden>
+      <label><span>Сталість: не менше <b data-o="years"></b></span><input type="range" min="1" max="8" step="1" data-th="years" aria-label="Поріг сталості, років із переможцями"></label>
+      <label><span>Вага: не менше <b data-o="share"></b></span><input type="range" min="0.05" max="0.8" step="0.01" data-th="share" aria-label="Поріг фінансової ваги, відсотків"></label>
+      <p class="x-sens"><span></span><button type="button" class="x-reset">Пороги статті</button></p>
+    </div>`;
+  const box2 = ctl.querySelector(".x-th"), sens = ctl.querySelector(".x-sens span"), reset = ctl.querySelector(".x-reset");
+  ctl.querySelectorAll("[data-tv]").forEach((b) => b.addEventListener("click", () => {
+    view = b.dataset.tv;
+    stage.classList.toggle("is-map", view === "map");
+    ctl.querySelectorAll("[data-tv]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    box2.hidden = view === "map" && isBase();
+    render();
+  }));
+  ctl.querySelectorAll("[data-th]").forEach((r) => r.addEventListener("input", () => setTh({ [r.dataset.th]: +r.value })));
+  reset.addEventListener("click", () => setTh({ ...TH0 }));
+
+  function setTh(patch) {
+    th = { ...th, ...patch };
+    drawMatrix();
+    if (view === "map") render(); else paintPlane();
+  }
+  function drawMatrix() {
+    ctl.querySelector('[data-th="years"]').value = th.years;
+    ctl.querySelector('[data-th="share"]').value = th.share;
+    ctl.querySelector('[data-o="years"]').textContent = `${th.years} ${plural(th.years, "року", "років", "років")}`;
+    ctl.querySelector('[data-o="share"]').textContent = fmtPct(th.share);
+    const moved = cs.filter((c) => typeOf(c) !== c.type).length;
+    sens.textContent = isBase() ? "Пороги статті. Змініть їх, щоб побачити, наскільки стійкий поділ." : `Перевірка чутливості, не типологія статті: інший тип мають ${moved} з 34 міст.`;
+    reset.hidden = isBase();
+    const meanTr = (list) => (list.length ? fmt1(d3.mean(list, (c) => c.tr)) : "—");
+    matrix.innerHTML = `<span></span><span class="mh">суттєва вага<br><em>≥ ${fmtPct(th.share)}</em></span><span class="mh">незначна вага<br><em>&lt; ${fmtPct(th.share)}</em></span>` +
+      TQ.map((rw, i) => `<span class="mh row">${i ? "переривчаста" : "стала"}<br><em>${i ? "&lt;" : "≥"} ${years(th.years)}</em></span>` + rw.map((k) => {
+        const list = cs.filter((c) => typeOf(c) === k), was = cs.filter((c) => c.type === k).length;
+        return `<button type="button" class="mq" data-t="${k}" aria-pressed="false">
+        <span class="mq-top">${icon(k, `var(--t-${k})`)}<b>${list.length}</b>${list.length === was ? "" : `<em>у статті ${was}</em>`}<em>прозорість ${meanTr(list)}</em></span>
+        <span class="mq-c">${list.map((c) => (typeOf(c) === c.type ? esc(c.name) : `<u>${esc(c.name)}</u>`)).join(", ")}</span></button>`;
+      }).join("")).join("");
+    matrix.querySelectorAll(".mq").forEach((b) => b.addEventListener("click", () => { filter = filter === b.dataset.t ? null : b.dataset.t; applyFilter(); }));
+    applyFilter();
+  }
   legend.innerHTML = `<span class="ttl">Контур — найсильніше джерело про реалізацію</span>` +
     [[3, "var(--ink)", 2.6], [2, "var(--accent)", 2], [1, "var(--q2)", 1.6], [0, "var(--surface)", 1]].map(([k, c, sw]) =>
       `<span><svg width="18" height="18" viewBox="-9 -9 18 18" aria-hidden="true"><circle r="6" fill="var(--surface-2)" stroke="${c}" stroke-width="${sw}"/></svg>${TR_LABEL[k]}</span>`).join("");
   const TRS = [["var(--surface)", 1], ["var(--q2)", 1.8], ["var(--accent)", 2.2], ["var(--ink)", 2.8]];
   function applyFilter() {
-    shapes?.classed("dim", (c) => filter && c.type !== filter);
-    labels?.classed("dim", (c) => filter && c.type !== filter);
+    shapes?.classed("dim", (c) => filter && typeOf(c) !== filter);
+    labels?.classed("dim", (c) => filter && typeOf(c) !== filter);
     matrix.querySelectorAll(".mq").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.t === filter)));
   }
-  matrix.querySelectorAll(".mq").forEach((b) => b.addEventListener("click", () => { filter = filter === b.dataset.t ? null : b.dataset.t; applyFilter(); }));
-  function render() {
+  const styleShapes = (sel, r) => sel.attr("d", (c) => shapePath(typeOf(c), r))
+    .style("fill", (c) => (c.type === "na" ? "var(--surface)" : `var(--t-${typeOf(c)})`))
+    .style("stroke", (c) => (c.type === "na" ? "var(--muted)" : TRS[c.tr][0])).attr("stroke-width", (c) => (c.type === "na" ? 1.5 : TRS[c.tr][1]));
+  const tips = (sel) => {
+    tipOn(sel, (c) => cityTip(c, row("тип", TYPE_SHORT[typeOf(c)]) + (typeOf(c) === c.type ? "" : row("тип у статті", TYPE_SHORT[c.type])) + row("років із переможцями", c.winYears) + row("зважена частка", fmtPct(c.share)) + row("звітність", TR_LABEL[c.tr])));
+    sel.on("click", (e, c) => openCity(c.name));
+  };
+  let plane = null;
+  function drawMap() {
+    plane = null;
     const m = baseMap(svg, {});
     const r = m.w > 700 ? 9 : 7;
     shapes = m.top.append("g").selectAll("path").data(cs).join("path").attr("class", "city")
-      .attr("transform", (c) => `translate(${xy(m, c)})`).attr("d", (c) => shapePath(c.type, r))
-      .style("fill", (c) => (c.type === "na" ? "var(--surface)" : `var(--t-${c.type})`))
-      .style("stroke", (c) => (c.type === "na" ? "var(--muted)" : TRS[c.tr][0])).attr("stroke-width", (c) => (c.type === "na" ? 1.5 : TRS[c.tr][1]));
-    tipOn(shapes, (c) => cityTip(c, row("тип", TYPE_SHORT[c.type]) + row("років із переможцями", c.winYears) + row("зважена частка", fmtPct(c.share)) + row("звітність", TR_LABEL[c.tr])));
-    shapes.on("click", (e, c) => openCity(c.name));
-    labels = cityLabels(m.top, cs, m.proj, () => r, m.w > 640 ? null : new Set(cs.filter((c) => c.pop > 400000).map((c) => c.name))).classed("small", true);
+      .attr("transform", (c) => `translate(${xy(m, c)})`);
+    styleShapes(shapes, r); tips(shapes);
+    labels = cityLabels(m.top, cs, m.proj, () => r, { small: () => true, leader: m.w > 640 });
+  }
+  function drawPlane() {
+    const { w, h } = box(svg);
+    const s = d3.select(svg).attr("viewBox", `0 0 ${w} ${h}`);
+    s.selectAll("*").remove();
+    const m = { t: 30, r: 16, b: 46, l: 48 }, r = w > 700 ? 8.5 : 6.5;
+    const pts = cs.filter((c) => c.type !== "na");
+    const x = d3.scaleLinear([0.4, 8.6], [m.l, w - m.r]), y = d3.scaleLinear([0, 0.9], [h - m.b, m.t]);
+    const zones = s.append("g");
+    s.append("g").attr("class", "ax grid").attr("transform", `translate(${m.l},0)`)
+      .call(d3.axisLeft(y).tickValues([0, 0.2, 0.4, 0.6, 0.8]).tickSize(-(w - m.l - m.r)).tickFormat((v) => fmt1(v) + "%"));
+    s.append("g").attr("class", "ax").attr("transform", `translate(0,${h - m.b})`).call(d3.axisBottom(x).tickValues(d3.range(1, 9)).tickSize(5));
+    s.append("text").attr("class", "annot").attr("x", 0).attr("y", 13).text("Зважена частка у видатках, 2018–2021 рр.");
+    s.append("text").attr("class", "annot").attr("x", w - m.r).attr("y", h - 6).attr("text-anchor", "end").text("Років із визначеними переможцями, 2015–2025 →");
+    // Кількість років — ціле число, тому сусідні за часткою міста розсуваємо вбік
+    const put = [], pos = new Map(), stepX = x(1) - x(0);
+    pts.slice().sort((a, b) => a.share - b.share).forEach((c) => {
+      const y0 = y(c.share);
+      const off = [0, 1, -1, 2, -2, 3, -3].map((k) => k * (r * 2 + 2)).find((dx) => Math.abs(dx) < stepX * 0.46 && !put.some((q) => q.n === c.winYears && Math.hypot(q.dx - dx, q.y - y0) < 2 * r + 1)) ?? 0;
+      put.push({ n: c.winYears, dx: off, y: y0 });
+      pos.set(c, [x(c.winYears) + off, y0]);
+    });
+    const vl = s.append("g").attr("class", "x-thr v"), hl = s.append("g").attr("class", "x-thr h");
+    [vl, hl].forEach((g) => { g.append("line"); g.append("line").attr("class", "grab"); g.append("text"); });
+    shapes = s.append("g").selectAll("path").data(pts).join("path").attr("class", "city").attr("transform", (c) => `translate(${pos.get(c)})`);
+    tips(shapes);
+    labels = cityLabels(s, pts.map((c) => ({ ...c, lon: pos.get(c)[0], lat: pos.get(c)[1] })), (p) => p, () => r, { small: () => true, leader: false, left: m.l,
+      keep: [{ x0: m.l, x1: m.l + 66, y0: y(th.share) - 20, y1: y(th.share) }, { x0: x(th.years - 0.5), x1: x(th.years - 0.5) + 66, y0: m.t, y1: m.t + 18 }] });
+    // Пороги можна тягнути просто на графіку
+    const clampY = (v) => Math.max(1, Math.min(8, v)), clampS = (v) => Math.max(0.05, Math.min(0.8, Math.round(v * 100) / 100));
+    vl.call(d3.drag().container(() => svg).on("drag", (e) => { const v = clampY(Math.round(x.invert(e.x) + 0.5)); if (v !== th.years) setTh({ years: v }); }));
+    hl.call(d3.drag().container(() => svg).on("drag", (e) => { const v = clampS(y.invert(e.y)); if (v !== th.share) setTh({ share: v }); }));
+    plane = { x, y, w, h, m, r, zones, vl, hl };
+    paintPlane();
+  }
+  function paintPlane() {
+    if (!plane) return;
+    const { x, y, w, h, m, r, zones, vl, hl } = plane;
+    const tx = x(th.years - 0.5), ty = y(th.share), R = w - m.r, B = h - m.b;
+    zones.selectAll("rect").data([["sv", tx, m.t, R - tx, ty - m.t], ["sn", tx, ty, R - tx, B - ty], ["pv", m.l, m.t, tx - m.l, ty - m.t], ["pn", m.l, ty, tx - m.l, B - ty]]).join("rect")
+      .attr("x", (d) => d[1]).attr("y", (d) => d[2]).attr("width", (d) => Math.max(0, d[3])).attr("height", (d) => Math.max(0, d[4]))
+      .style("fill", (d) => `var(--t-${d[0]})`).style("fill-opacity", 0.08);
+    vl.selectAll("line").attr("x1", tx).attr("x2", tx).attr("y1", m.t).attr("y2", B);
+    vl.select("text").attr("x", tx + 6).attr("y", m.t + 13).text(`≥ ${years(th.years)}`);
+    hl.selectAll("line").attr("x1", m.l).attr("x2", R).attr("y1", ty).attr("y2", ty);
+    hl.select("text").attr("x", m.l + 6).attr("y", ty - 7).text(`≥ ${fmtPct(th.share)}`);
+    styleShapes(shapes, r);
     applyFilter();
   }
+  function render() {
+    if (view === "map") drawMap(); else drawPlane();
+    applyFilter();
+  }
+  drawMatrix();
   render();
   return { render };
 }
@@ -403,7 +510,7 @@ export function themes(el, data) {
     const { w } = box(svg), h = 196;
     const s = d3.select(svg).attr("viewBox", `0 0 ${w} ${h}`).style("height", h + "px");
     s.selectAll("*").remove();
-    const mg = { t: 24, r: 36, b: 8, l: 104 };
+    const mg = { t: 24, r: w < 480 ? 58 : 36, b: 8, l: 104 };
     const x = d3.scaleLinear([0, 50], [mg.l, w - mg.r]);
     const y = d3.scaleBand(T.map((d) => d.id), [mg.t, h - mg.b]).padding(0.35);
     s.append("text").attr("class", "annot").attr("x", mg.l).attr("y", 12).text("○ подано   ● переможці");
@@ -447,15 +554,16 @@ export function registry(el) {
     const s = d3.select(flow).attr("viewBox", `0 0 ${w} ${h}`).style("height", h + "px");
     s.selectAll("*").remove();
     const N = ["Збирання", "Обговорення", "Ухвалення", "Контроль"];
-    const bw = (w - 3 * 28) / 4;
+    const gap = w < 480 ? 16 : 28, bw = (w - 3 * gap) / 4;
     s.append("defs").append("marker").attr("id", "rg-arrow").attr("viewBox", "0 0 10 10").attr("refX", 8).attr("refY", 5).attr("markerWidth", 7).attr("markerHeight", 7).attr("orient", "auto")
       .append("path").attr("d", "M0 0L10 5L0 10z").style("fill", "var(--muted)");
     N.forEach((t, i) => {
-      const x = i * (bw + 28);
+      const x = i * (bw + gap);
       s.append("rect").attr("x", x).attr("y", 12).attr("width", bw).attr("height", 44).attr("rx", 10)
         .style("fill", i === 1 ? "var(--accent)" : "var(--surface)").style("stroke", i === 1 ? "var(--accent)" : "var(--line)");
-      s.append("text").attr("class", "rf-t").attr("x", x + bw / 2).attr("y", 39).attr("text-anchor", "middle").style("fill", i === 1 ? "var(--accent-ink)" : "var(--ink)").text(t);
-      if (i < 3) s.append("line").attr("x1", x + bw + 4).attr("x2", x + bw + 24).attr("y1", 34).attr("y2", 34).style("stroke", "var(--muted)").attr("stroke-width", 1.5).attr("marker-end", "url(#rg-arrow)");
+      s.append("text").attr("class", "rf-t").attr("x", x + bw / 2).attr("y", 39).attr("text-anchor", "middle")
+        .style("font-size", w < 480 ? "11px" : null).style("fill", i === 1 ? "var(--accent-ink)" : "var(--ink)").text(t);
+      if (i < 3) s.append("line").attr("x1", x + bw + (gap > 20 ? 4 : 1)).attr("x2", x + bw + gap - (gap > 20 ? 4 : 1)).attr("y1", 34).attr("y2", 34).style("stroke", "var(--muted)").attr("stroke-width", 1.5).attr("marker-end", "url(#rg-arrow)");
     });
     draw();
   }
@@ -490,7 +598,7 @@ export function conclusions(el, data) {
       const vals = data.cities.filter((c) => c.share != null).map((c) => c.share);
       const x = d3.scaleLinear([0, 0.85], [6, w - 6]);
       const bins = d3.bin().domain([0, 0.85]).thresholds(d3.range(0, 0.85, 0.05))(vals);
-      const r = Math.min(4.2, (h - 22) / 18);
+      const r = Math.min((x(0.05) - x(0)) / 2 - 0.4, (h - 24) / (2 * d3.max(bins, (b) => b.length) + 4));
       bins.forEach((b) => b.forEach((v, i) => s.append("circle").attr("cx", x((b.x0 + b.x1) / 2)).attr("cy", h - 18 - r - i * (2 * r + 1)).attr("r", r)
         .style("fill", "var(--q2)")));
       s.append("line").attr("x1", x(0.299)).attr("x2", x(0.299)).attr("y1", 2).attr("y2", h - 14).style("stroke", "var(--amber)").attr("stroke-width", 2);

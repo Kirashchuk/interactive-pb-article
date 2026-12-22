@@ -99,7 +99,7 @@ a { color: var(--accent); }
   margin: 0; display: flex; align-items: center; gap: 10px;
   font: 500 11.5px/1.2 var(--f-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--muted);
 }
-.eyebrow .num { color: var(--accent); }
+.eyebrow .num { color: var(--accent); white-space: nowrap; }
 .eyebrow .num::before { content: ""; display: inline-block; width: 18px; height: 1px; background: currentColor; vertical-align: middle; margin-right: 8px; }
 h1, h2, h3 { text-wrap: balance; margin: 0; }
 h2 { font: 600 clamp(24px, 2.6vw, 46px)/1.12 var(--f-disp); letter-spacing: -.015em; }
@@ -181,6 +181,8 @@ h3 { font: 600 clamp(15px, 1.15vw, 19px)/1.25 var(--f-body); }
 .city.hl { stroke: var(--amber) !important; stroke-width: 3 !important; }
 .clbl { font: 600 11.5px/1 var(--f-body); fill: var(--ink); paint-order: stroke; stroke: var(--halo); stroke-width: 3.4px; stroke-linejoin: round; pointer-events: none; transition: opacity .25s; }
 .clbl.dim { opacity: .15; }
+.clbl-ln { stroke: var(--ink-2); stroke-width: .9; opacity: .7; pointer-events: none; }
+.clbl-ln.dim { opacity: .1; }
 .clbl.small { font-size: 10.5px; font-weight: 500; }
 .occ-x { stroke: var(--alert); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
 
@@ -244,7 +246,8 @@ html.deck-mode .slide.is-active { opacity: 1; visibility: visible; transform: no
 html.deck-mode .s-body { min-height: 0; }
 html.deck-mode .split { grid-template-columns: minmax(250px, 30%) minmax(0, 1fr); align-items: stretch; }
 html.deck-mode .split.wide-cap { grid-template-columns: minmax(280px, 38%) minmax(0, 1fr); }
-html.deck-mode .cap { justify-content: center; overflow-y: auto; overflow-x: hidden; min-height: 0; padding-right: 4px; }
+html.deck-mode .cap { justify-content: safe center; overflow-y: auto; overflow-x: hidden; min-height: 0; padding-right: 4px; }
+@media (max-height: 740px) { html.deck-mode .cap { gap: 9px; } }
 html.deck-mode .vis, html.deck-mode .vis.tall { height: auto; min-height: 0; }
 
 html.deck-mode .nav {
@@ -300,3 +303,6 @@ html.deck-mode .toc[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }
+
+/* підпис із обвідкою: читається поверх ліній і смуг */
+.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 3.4px; stroke-linejoin: round; }

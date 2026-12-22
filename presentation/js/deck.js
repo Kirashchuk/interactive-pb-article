@@ -95,6 +95,7 @@ export function initDeck({ onEnter, onLeave, onModeChange }) {
     const tag = (e.target.tagName || "").toLowerCase();
     if (tag === "input" || tag === "textarea" || tag === "select") return;
     const k = e.key;
+    if (document.querySelector("dialog[open]")) return;
     if (k === "Escape") {
       if (!toc.hidden) { closeToc(); return; }
       document.dispatchEvent(new CustomEvent("deck:escape"));
@@ -173,6 +174,7 @@ export function initTheme() {
   };
   btn.addEventListener("click", () => { mode = order[(order.indexOf(mode) + 1) % 3]; apply(); });
   document.addEventListener("keydown", (e) => {
+    if (/^(input|textarea|select)$/i.test(e.target.tagName || "")) return;
     if ((e.key === "t" || e.key === "T" || e.key === "е" || e.key === "Е") && !e.ctrlKey && !e.metaKey && !e.altKey) btn.click();
   });
   apply();

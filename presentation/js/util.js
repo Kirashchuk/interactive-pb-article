@@ -37,6 +37,12 @@ export function animate(sel, setFinal, { duration = 600, delay = 0, maxDelay = 0
   setTimeout(() => { sel.interrupt(); setFinal(sel); }, duration + Math.max(maxDelay, typeof delay === "number" ? delay : 0) + 250);
 }
 
+/** Кнопка відтворення: значок і підпис відповідають тому, що станеться після натискання */
+export function setPlaying(btn, on) {
+  btn.querySelector("path").setAttribute("d", on ? "M2 1h3.4v10H2zM6.6 1H10v10H6.6z" : "M2 1l9 5-9 5z");
+  btn.querySelector("span").textContent = on ? "Пауза" : "Відтворити";
+}
+
 // ---------- тултип ----------
 const tip = () => document.getElementById("tip");
 export function showTip(html, ev) {
