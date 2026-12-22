@@ -13,6 +13,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="css/deck.css">
   <link rel="stylesheet" href="css/slides.css">
+  <link rel="stylesheet" href="../css/explore.css">
   <script>
     // Режим презентації вмикається до першого кадру, щоб не було «стрибка» розкладки
     (function () {
@@ -48,7 +49,7 @@
           <span><b class="mono">385</b> позицій «місто–рік»</span>
           <span><b class="mono">11</b> років</span>
         </div>
-        <p class="hint-keys"><kbd>→</kbd> далі <kbd>O</kbd> зміст <kbd>F</kbd> повний екран</p>
+        <p class="hint-keys"><kbd>→</kbd> далі <kbd>O</kbd> зміст <kbd>/</kbd> місто <kbd>F</kbd> повний екран</p>
       </div>
       <figure class="vis title-map" aria-label="Карта: міста запроваджують бюджет участі, 2015–2020">
         <svg id="title-map"></svg>
@@ -187,7 +188,7 @@
         </div>
         <p class="note">Розмір кола — людність на 01.01.2022. Окуповані з 2014 р. міста й Крим поза рамкою.</p>
       </aside>
-      <figure class="vis" aria-label="Карта 35 міст вибірки">
+      <figure class="vis map-vis" aria-label="Карта 35 міст вибірки">
         <svg id="frame-map"></svg>
       </figure>
     </div>
@@ -203,6 +204,7 @@
     <div class="s-body split">
       <aside class="cap">
         <div class="big accent"><b>4</b><span>показники бази: заявки, переможці, сума бюджету участі та загальні видатки міста</span></div>
+        <div class="seg" role="group" aria-label="Показник у клітинках" id="compl-seg"></div>
         <div class="legend" id="compl-legend"></div>
         <p>Найповніший і зіставний період — <b>2018–2021</b>: є видатки міст.</p>
         <p class="note">Джерела: e-DEM, «Громадський проєкт», data.gov.ua, рішення і звіти міських рад. У 2020–2021 рр. 34 з 35 міст перейшли на бюджети громад.</p>
@@ -332,7 +334,7 @@
         <div class="legend" id="cm-legend"></div>
         <ol class="rank" id="cm-rank"></ol>
       </aside>
-      <figure class="vis" aria-label="Картосхема показників бюджету участі">
+      <figure class="vis map-vis" aria-label="Картосхема показників бюджету участі">
         <svg id="cm-map"></svg>
       </figure>
     </div>
@@ -361,7 +363,27 @@
     <footer class="s-foot"><span>Табл. 1 статті · 2018–2021 рр.</span><span>Ресурс і видатки на мешканця; активність подання заявок</span></footer>
   </section>
 
-  <!-- ============ 14. ВІЙНА ============ -->
+  <!-- ============ 14. ЗВ'ЯЗКИ ============ -->
+  <section class="slide" id="zviazky" data-section="Результати" data-init="relations">
+    <header class="s-head">
+      <p class="eyebrow"><span>Додатковий аналіз бази · можливі чинники</span><span class="num"></span></p>
+      <h2>Активність і розмір міста майже не пояснюють частку бюджету участі</h2>
+    </header>
+    <div class="s-body split">
+      <aside class="cap">
+        <div class="seg" role="group" aria-label="Чинник на горизонтальній осі" id="rel-seg"></div>
+        <div class="x-stat" id="rel-stat" aria-live="polite"></div>
+        <p id="rel-text"></p>
+        <p class="note">Відмінності між містами узгоджуються з граничними кошторисами та способом визначення фонду. Кореляція не доводить причинного зв’язку.</p>
+      </aside>
+      <figure class="vis" aria-label="Діаграма розсіювання: частка бюджету участі й обраний чинник за містами">
+        <svg id="rel-svg"></svg>
+      </figure>
+    </div>
+    <footer class="s-foot"><span>Додатковий розрахунок за базою: 34 міста, зіставні роки 2018–2021</span><span>Пунктир — медіани · клік по точці — профіль міста</span></footer>
+  </section>
+
+  <!-- ============ 15. ВІЙНА ============ -->
   <section class="slide" id="viina" data-section="Результати" data-init="war">
     <header class="s-head">
       <p class="eyebrow"><span>Результати · після 24.02.2022</span><span class="num"></span></p>
@@ -377,14 +399,14 @@
           <details class="supplement note"><summary>Додатковий контекст інших моніторингів</summary><p>«Прозорі міста» (2026) фіксують скорочення числа міст, що передбачали кошти на громадський бюджет, із 40 у 2021 р. до 7 у 2025 р. у власній вибірці 50 найбільших міст. За DECIDE у викладі Руденко (2025), кількість конкурсів скоротилася зі 134 у 2022 р. до 13 у 2023 р. Ці показники мають інші вибірки та одиниці обліку і не є значеннями бази 35 міст статті.</p></details>
         </div>
       </aside>
-      <figure class="vis" aria-label="Карта стану бюджетів участі у 2023–2025 рр.">
+      <figure class="vis map-vis with-inset" aria-label="Карта стану бюджетів участі у 2023–2025 рр.">
         <svg id="war-map"></svg>
       </figure>
     </div>
     <footer class="s-foot"><span>У містах, де бюджет участі не призупинявся, відносна вага видатків не зменшилася</span></footer>
   </section>
 
-  <!-- ============ 15. РЕАЛІЗАЦІЯ ============ -->
+  <!-- ============ 16. РЕАЛІЗАЦІЯ ============ -->
   <section class="slide" id="realizatsiia" data-section="Результати" data-init="implementation">
     <header class="s-head">
       <p class="eyebrow"><span>Додатковий аналіз бази · реалізація</span><span class="num"></span></p>
@@ -396,14 +418,14 @@
         <div class="legend" id="impl-legend"></div>
         <p class="note">Цей блок зберігає матеріали бази, які не входять до основних результатів фінального тексту. Статуси залежать від джерела і дати обліку; показник 77% стосується лише зазначених 11 міст.</p>
       </aside>
-      <figure class="vis" aria-label="Статуси реалізації проєктів-переможців за когортами">
+      <figure class="vis impl-vis" aria-label="Статуси реалізації проєктів-переможців за когортами">
         <svg id="impl-svg"></svg>
       </figure>
     </div>
     <footer class="s-foot"><span><b>Джерела:</b> звіти КМДА, реєстр Білоцерківської міськради, відкриті дані міст, платформа «Громадський проєкт»</span></footer>
   </section>
 
-  <!-- ============ 16. ГОЛОСУВАННЯ ============ -->
+  <!-- ============ 17. ГОЛОСУВАННЯ ============ -->
   <section class="slide" id="holosuvannia" data-section="Результати" data-init="votes">
     <header class="s-head">
       <p class="eyebrow"><span>Результати · інтенсивність участі</span><span class="num"></span></p>
@@ -426,7 +448,7 @@
     <footer class="s-foot"><span><b>Джерело:</b> діаграми EGAP (2020, с. 17–19); населення — 01.01.2022</span><span>Найвищі темпи зростання: Київ, Івано-Франківськ, Кривий Ріг, Полтава</span></footer>
   </section>
 
-  <!-- ============ 17. ТИПОЛОГІЯ ============ -->
+  <!-- ============ 18. ТИПОЛОГІЯ ============ -->
   <section class="slide" id="typolohiia" data-section="Результати" data-init="typology">
     <header class="s-head">
       <p class="eyebrow"><span>Результати · типологія</span><span class="num"></span></p>
@@ -438,14 +460,34 @@
         <div class="legend" id="type-legend"></div>
         <p class="note"><b>Сталість</b> — ≥ 6 років із визначеними переможцями у 2015–2025 рр. <b>Вага</b> — зважена частка 2018–2021 ≥ 0,30%. <b>Прозорість</b> — найсильніше джерело про реалізацію.</p>
       </aside>
-      <figure class="vis" aria-label="Картосхема типології міст">
-        <svg id="type-map"></svg>
+      <figure class="vis votes-vis x-type" aria-label="Картосхема й площина типів міст">
+        <div class="x-ctl" id="type-ctl"></div>
+        <div class="fill-wrap"><svg id="type-map"></svg></div>
       </figure>
     </div>
     <footer class="s-foot"><span>Маріуполь — без зіставних пар</span><span>Переривчасті й фінансово слабкі — переважно на півдні та сході</span></footer>
   </section>
 
-  <!-- ============ 18. ТЕМАТИКА ============ -->
+  <!-- ============ 19. ПОРІВНЯННЯ ============ -->
+  <section class="slide" id="porivniannia" data-section="Результати" data-init="compare">
+    <header class="s-head">
+      <p class="eyebrow"><span>Додатковий аналіз бази · порівняння міст</span><span class="num"></span></p>
+      <h2>Порівняйте міста між собою</h2>
+    </header>
+    <div class="s-body">
+      <div class="x-pick"><span class="x-chips" id="cmp-chips"></span><select id="cmp-pick" aria-label="Додати місто до порівняння"></select></div>
+      <div class="x-cmp-grid">
+        <div><svg id="cmp-strips" role="img" aria-label="Місце обраних міст серед 35 за п’ятьма показниками"></svg></div>
+        <div>
+          <div class="controls"><div class="seg" id="cmp-seg" role="group" aria-label="Показник за роками"></div><label class="x-check"><input type="checkbox" id="cmp-per">на 100 тис. мешканців</label></div>
+          <svg id="cmp-lines" role="img" aria-label="Обраний показник за роками, 2015–2025"></svg>
+        </div>
+      </div>
+    </div>
+    <footer class="s-foot"><span>Кожна сіра точка — місто; клік додає його до порівняння</span><span>Розрив лінії — немає підтверджених даних</span></footer>
+  </section>
+
+  <!-- ============ 20. ТЕМАТИКА ============ -->
   <section class="slide" id="tematyka" data-section="Результати" data-init="themes">
     <header class="s-head">
       <p class="eyebrow"><span>Результати · тематика проєктів</span><span class="num"></span></p>
@@ -471,7 +513,7 @@
     <footer class="s-foot"><span>Після 2022 р. частина мереж участі переорієнтувалася на волонтерські та військові завдання (Schmäing, 2025)</span></footer>
   </section>
 
-  <!-- ============ 19. ВИСНОВКИ ============ -->
+  <!-- ============ 21. ВИСНОВКИ ============ -->
   <section class="slide" id="vysnovky" data-section="Висновки" data-init="conclusions">
     <header class="s-head">
       <p class="eyebrow"><span>Висновки</span><span class="num"></span></p>
@@ -486,7 +528,7 @@
     <footer class="s-foot"><span>Висновки статті</span></footer>
   </section>
 
-  <!-- ============ 20. РЕЄСТР ============ -->
+  <!-- ============ 22. РЕЄСТР ============ -->
   <section class="slide" id="reiestr" data-section="Висновки" data-init="registry">
     <header class="s-head">
       <p class="eyebrow"><span>Висновки · цифрова партисипація</span><span class="num"></span></p>
@@ -509,7 +551,7 @@
     <footer class="s-foot"><span>Ілюстративна схема за теоретичною частиною статті; Falco, Kleinhans (2018), Kleinhans та ін. (2022)</span></footer>
   </section>
 
-  <!-- ============ 21. ДЖЕРЕЛА ============ -->
+  <!-- ============ 23. ДЖЕРЕЛА ============ -->
   <section class="slide s-end" id="dzherela" data-section="Висновки" data-init="ending">
     <svg class="contours" id="contours-end" aria-hidden="true"></svg>
     <header class="s-head">
@@ -552,7 +594,8 @@
   <button type="button" class="btn" id="prev" aria-label="Попередній слайд"><svg viewBox="0 0 16 16"><path d="M10 3L5 8l5 5" /></svg></button>
   <span class="sec-name" id="sec-name">Вступ</span>
   <div class="ticks" id="ticks"></div>
-  <span class="count" id="count"><b>1</b> / 21</span>
+  <span class="count" id="count"><b>1</b> / 23</span>
+  <button type="button" class="btn" id="find-btn" aria-label="Знайти місто (/)" title="Знайти місто (/)"><svg viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg><span class="find-lbl">Місто</span></button>
   <button type="button" class="btn" id="next" aria-label="Наступний слайд"><svg viewBox="0 0 16 16"><path d="M6 3l5 5-5 5" /></svg></button>
   <button type="button" class="btn" id="toc-btn" aria-label="Зміст (O)"><svg viewBox="0 0 16 16"><path d="M2 3h4v4H2zM10 3h4v4h-4zM2 9h4v4H2zM10 9h4v4h-4z" /></svg></button>
   <button type="button" class="btn" id="fs-btn" aria-label="Повний екран (F)"><svg viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" /></svg></button>

@@ -12,6 +12,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;600;700&family=Onest:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/blocks.css">
+  <link rel="stylesheet" href="css/explore.css">
   <script src="vendor/d3.v7.min.js" defer></script>
   <script type="module" src="js/app.js"></script>
   <script type="module" src="js/blocks.js"></script>
@@ -41,9 +42,13 @@
         <svg viewBox="0 0 12 12" aria-hidden="true" focusable="false"><path d="M2 1.2v9.6L10.4 6z"/></svg>
         Інтерактивна презентація
       </a>
-      <span class="hero-cta-note">21 слайд · карти, діаграми, графіки</span>
+      <span class="hero-cta-note">23 слайди · карти, діаграми, графіки</span>
       <a class="hero-atlas" href="https://claude.ai/artifact/RDAiE7E79PEd3gQYJYjwPA" target="_blank" rel="noopener">Атлас бюджетів участі ↗</a>
     </p>
+    <figure class="hero-map" data-block="title" aria-label="Карта: міста запускають бюджет участі, 2015–2020">
+      <svg id="title-map"></svg>
+      <figcaption class="hero-year"><b id="title-year">2020</b><span id="title-count">35 міст</span><em>запустили бюджет участі</em></figcaption>
+    </figure>
     <div class="hero-stats" role="list" aria-label="Ключові показники 2015–2025">
 <div class="stat-tile" role="listitem"><div class="label">Рамка дослідження</div><div class="value">35 міст</div><div class="note">2015–2025 роки</div></div>
 <div class="stat-tile" role="listitem"><div class="label">Поданих заявок</div><div class="value">понад 26,9 тис.</div><div class="note">за 2015–2025 роки</div></div>
@@ -132,11 +137,12 @@
 <div class="pb-head">
 <p class="pb-kicker">Інтерактив · база «місто–рік»</p>
 <h3 id="pb-compl-h">161 з 385 позицій мають усі три показники</h3>
-<p>Рядки впорядковано за роком запуску. Наведіть на клітинку, щоб побачити значення; клік по рядку відкриває профіль міста.</p>
+<p>Перемкніть показник, щоб побачити в клітинках самі значення: рядки впорядкуються за підсумком міста. Клік по рядку відкриває профіль.</p>
 </div>
 <div class="pb-body pb-split">
 <aside class="pb-cap">
 <div class="big accent"><b>41,8<small>%</small></b><span>позицій мають заявки, переможців і суму</span></div>
+<div class="seg" id="compl-seg" role="group" aria-label="Показник у клітинках"></div>
 <div class="legend" id="compl-legend"></div>
 <p class="note">Порожня клітинка ≠ нуль: показник не підтверджено джерелом.</p>
 </aside>
@@ -157,60 +163,52 @@
         <div class="explorer-head">
           <div class="explorer-title-row">
             <h2 id="h-explorer">Карта бюджетів участі: 2015–2025</h2>
-            <div class="year-readout" aria-hidden="true">
-              <span class="year" id="readout-year">2015</span>
-              <span class="total" id="readout-total"></span>
-            </div>
+            <button type="button" class="x-find-btn" title="Клавіша /"><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="4.5"/><path d="M10.5 10.5L14 14"/></svg>Знайти місто</button>
+          </div>
+          <div class="explorer-controls">
+            <button type="button" class="play" id="ex-play"><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1l9 5-9 5z"/></svg><span>Відтворити</span></button>
+            <fieldset class="metric-switch" id="metric-switch">
+              <legend class="vh">Показник для карти, шкали й рейтингу</legend>
+              <label><input type="radio" name="metric" value="amount" checked>Сума, млн грн</label>
+              <label><input type="radio" name="metric" value="applications">Заявки</label>
+              <label><input type="radio" name="metric" value="winners">Переможці</label>
+            </fieldset>
           </div>
           <div class="timeline">
-            <label class="sans" for="year-slider" style="font-size:.8rem;color:var(--muted)">
-              Оберіть рік (перетягніть повзунок або натисніть на рік)
-            </label>
-            <input type="range" id="year-slider" min="2015" max="2025" step="1" value="2015"
+            <div class="timeline-bars" id="timeline-bars" role="group" aria-label="Оберіть рік"></div>
+            <input type="range" id="year-slider" min="2015" max="2025" step="1" value="2021"
                    aria-label="Рік" aria-describedby="readout-total">
-            <div class="timeline-ticks" id="timeline-ticks" role="group" aria-label="Швидкий вибір року"></div>
           </div>
-          <fieldset class="metric-switch" id="metric-switch" style="border:none">
-            <legend class="sans" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">
-              Показник для карти
-            </legend>
-            <label><input type="radio" name="metric" value="amount" checked>Сума, грн</label>
-            <label><input type="radio" name="metric" value="applications">Заявки</label>
-            <label><input type="radio" name="metric" value="winners">Переможці</label>
-          </fieldset>
         </div>
 
         <div class="explorer-body">
-          <!-- ЛІВОРУЧ: опис року -->
-          <div class="year-story" id="year-story" aria-live="polite">
-            <h3 id="year-story-title">2015 — міста-піонери</h3>
-            <p class="year-facts" id="year-facts"></p>
-            <p class="year-note" id="year-slot"></p>
-          </div>
+          <figure class="map-figure" aria-labelledby="map-caption">
+            <div class="ex-stage">
+              <svg id="ex-map" class="atlas-map" role="group" aria-label="Картодіаграма міст України"></svg>
+              <div class="ex-year" aria-hidden="true"><b id="readout-year">2021</b><span id="readout-total"></span></div>
+            </div>
+            <div class="map-legend" id="map-legend"></div>
+          </figure>
 
-          <!-- ПРАВОРУЧ: картодіаграма + донат -->
-          <div class="viz-panel">
-            <figure class="map-figure" role="img" aria-labelledby="map-caption">
-              <div id="map"></div>
-              <div class="map-legend" id="map-legend"></div>
-              <figcaption id="map-caption">
-                Картодіаграма: бульбашки — міста вибірки (розмір відповідає обраному показнику),
-                заливка областей — сумарне значення показника по містах вибірки в області.
-                Стани без даних розрізняються знаком: ○ не підтверджено · крапка — до запуску ·
-                ‖ призупинено · ✕ не проводився. АР Крим і м. Севастополь — поза рамкою дослідження.
-                Берегова лінія: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL).
-              </figcaption>
-            </figure>
-
-            <div class="donut-row">
-              <div>
-                <p class="donut-title" id="donut-title">Розподіл коштів між містами</p>
-                <div id="donut"></div>
-              </div>
-              <div class="donut-legend" id="donut-legend" aria-label="Розподіл коштів між ТОП-містами"></div>
+          <div class="ex-side">
+            <div class="race-wrap">
+              <p class="race-kicker">Десять міст року</p>
+              <h3 id="race-title">2021 · сума фінансування</h3>
+              <div class="race" id="race"></div>
+              <p class="race-note" id="race-note"></p>
+            </div>
+            <div class="year-story" id="year-story" aria-live="polite">
+              <h3 id="year-story-title">2021</h3>
+              <p class="year-facts" id="year-facts"></p>
+              <p class="year-note" id="year-slot"></p>
             </div>
           </div>
         </div>
+        <p class="explorer-cap" id="map-caption">
+          Розмір кола — значення обраного показника; масштаб спільний для всіх років. Клік по місту на карті або в рейтингу
+          відкриває його профіль. АР Крим і м. Севастополь — поза рамкою дослідження.
+          Картооснова: geoBoundaries UKR ADM1, Natural Earth, берегова лінія — <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL).
+        </p>
       </div>
     </section>
 
@@ -396,6 +394,23 @@
 </table>
 </div>
 </details>
+<figure aria-labelledby="pb-rel-h" class="pb-block reveal" data-block="relations">
+<div class="pb-head">
+<p class="pb-kicker">Інтерактив · додатковий аналіз бази</p>
+<h3 id="pb-rel-h">Чи пояснюють частку активність, населення або видатки міста?</h3>
+<p>Оберіть чинник на горизонтальній осі. Кожна точка — місто; пунктир — медіани.</p>
+</div>
+<div class="pb-body pb-split">
+<aside class="pb-cap">
+<div class="seg" role="group" aria-label="Чинник на горизонтальній осі" id="rel-seg"></div>
+<div class="x-stat" id="rel-stat" aria-live="polite"></div>
+<p id="rel-text"></p>
+<p class="note">Кореляція не доводить причинного зв’язку.</p>
+</aside>
+<div class="vis"><svg id="rel-svg" role="group" aria-label="Діаграма розсіювання: частка бюджету участі й обраний чинник за містами"></svg></div>
+</div>
+<figcaption>Додатковий розрахунок за базою: 34 міста, зважена частка й середні показники за зіставні роки 2018–2021.</figcaption>
+</figure>
 </section>
 
     <!-- ================= КАРТОГРАФІЧНИЙ СИНТЕЗ ================= -->
@@ -604,7 +619,7 @@
 <div><span class="mono">134 → 13</span> конкурсів, 2022 → 2023 <em>DECIDE, Руденко (2025)</em></div>
 </div>
 </aside>
-<div class="vis"><svg id="war-map"></svg></div>
+<div class="vis map-vis with-inset"><svg id="war-map"></svg></div>
 </div>
 </figure>
 </section>
@@ -634,7 +649,7 @@
 <div class="legend" id="impl-legend"></div>
 <p class="note">Статус має сенс лише разом із джерелом і датою: когорти 2022 року Дніпра й Кривого Рогу досі «у реалізації».</p>
 </aside>
-<div class="vis"><svg id="impl-svg"></svg></div>
+<div class="vis impl-vis"><svg id="impl-svg"></svg></div>
 </div>
 <figcaption>Джерело: звіти КМДА, реєстр Білоцерківської міської ради, відкриті дані міст, платформа «Громадський проєкт».</figcaption>
 </figure>
@@ -696,17 +711,33 @@
 <div class="pb-head">
 <p class="pb-kicker">Інтерактив · рис. 4</p>
 <h3 id="pb-type-h">Картосхема типології з класом прозорості звітування</h3>
-<p>Натисніть клітинку матриці, щоб виділити тип на карті; ще раз — щоб скинути.</p>
+<p>Натисніть клітинку матриці, щоб виділити тип. На «Площині типів» межі можна пересувати й перевіряти, наскільки поділ залежить від порогів.</p>
 </div>
-<div class="pb-body pb-split">
+<div class="pb-body pb-split wide-cap">
 <aside class="pb-cap">
 <div aria-label="Типи міст" class="matrix" id="type-matrix" role="group"></div>
 <div class="legend" id="type-legend"></div>
 </aside>
-<div class="vis"><svg id="type-map"></svg></div>
+<div class="vis votes-vis x-type"><div class="x-ctl" id="type-ctl"></div><div class="fill-wrap"><svg id="type-map"></svg></div></div>
 </div>
 <figcaption>Рис. 4. Типи великих міст України за сталістю практики та фінансовою вагою бюджету участі (розроблено авторами)</figcaption></figure>
 <details class="data-table-details container"><summary>Таблиця 2. Типи великих міст України за критеріями сталості практик та фінансової ваги бюджету участі</summary><div class="table-scroll"><table class="draft-table"><caption>Розроблено авторами</caption><thead><tr><th>Тип</th><th>Міст</th><th>Міста</th><th>Середній клас прозорості (0–3)</th></tr></thead><tbody><tr><td>Стала практика, суттєва вага</td><td>9</td><td>Івано-Франківськ, Кривий Ріг, Львів, Рівне, Тернопіль, Ужгород, Черкаси, Чернівці, Чернігів </td><td>2,0</td></tr><tr><td>Стала практика, незначна вага</td><td>6</td><td>Вінниця, Запоріжжя, Кам’янське, Київ, Луцьк, Хмельницький</td><td>2,2</td></tr><tr><td>Переривчаста практика, суттєва вага</td><td>10</td><td>Біла Церква, Житомир, Кременчук, Миколаїв, Одеса, Полтава, Суми, Сєвєродонецьк, Харків, Херсон</td><td>1,5</td></tr><tr><td>Переривчаста практика, незначна вага</td><td>9</td><td>Бердянськ, Бровари, Дніпро, Краматорськ, Кропивницький, Мелітополь, Нікополь, Павлоград, Слов'янськ</td><td>1,3</td></tr><tr><td>Виключення</td><td>1</td><td>Маріуполь</td><td>—</td></tr></tbody></table></div></details>
+<figure aria-labelledby="pb-cmp-h" class="pb-block reveal" data-block="compare" id="compare">
+<div class="pb-head">
+<p class="pb-kicker">Інтерактив · додатковий аналіз бази</p>
+<h3 id="pb-cmp-h">Порівняйте міста між собою</h3>
+<p>Оберіть до трьох міст зі списку або клацніть точку на шкалі. Кожна сіра точка — одне з 35 міст.</p>
+</div>
+<div class="x-pick"><span class="x-chips" id="cmp-chips"></span><select id="cmp-pick" aria-label="Додати місто до порівняння"></select></div>
+<div class="x-cmp-grid" style="margin-top:20px">
+<div><svg id="cmp-strips" role="img" aria-label="Місце обраних міст серед 35 за п’ятьма показниками"></svg></div>
+<div>
+<div class="controls"><div class="seg" id="cmp-seg" role="group" aria-label="Показник за роками"></div><label class="x-check"><input type="checkbox" id="cmp-per">на 100 тис. мешканців</label></div>
+<svg id="cmp-lines" role="img" aria-label="Обраний показник за роками, 2015–2025"></svg>
+</div>
+</div>
+<figcaption>Населення — на 01.01.2022. Розрив лінії означає, що підтверджених даних за рік немає.</figcaption>
+</figure>
 </section>
 
     <!-- ================= ТЕМАТИКА ПРОЄКТІВ ================= -->

@@ -5,11 +5,12 @@
  * Блок у розмітці: <figure class="pb-block" data-block="votes"> з потрібними id всередині.
  */
 import { setGeo } from '../presentation/js/map.js';
-import { setCityData, closeCity } from '../presentation/js/city.js';
-import { logics, rules, completeness } from '../presentation/js/slides-a.js';
+import { setCityData, closeCity, initCitySearch } from '../presentation/js/city.js';
+import { title, logics, rules, completeness } from '../presentation/js/slides-a.js';
 import { groups, war, implementation, votes, typology, themes } from '../presentation/js/slides-b.js';
+import { relations, compare } from '../presentation/js/explore.js';
 
-const BUILD = { logics, rules, completeness, groups, war, implementation, votes, typology, themes };
+const BUILD = { title, logics, rules, completeness, groups, relations, war, implementation, votes, typology, compare, themes };
 
 async function boot() {
   const blocks = [...document.querySelectorAll('[data-block]')];
@@ -23,6 +24,7 @@ async function boot() {
   setCityData(deck);
   const drawer = document.getElementById('drawer');
   if (drawer) drawer.inert = true;
+  initCitySearch([...document.querySelectorAll('.x-find-btn')]);
 
   const inst = new Map();
   for (const el of blocks) {

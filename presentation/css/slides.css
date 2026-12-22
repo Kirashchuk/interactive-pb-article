@@ -30,10 +30,6 @@ kbd:first-child { margin-left: 0; }
 .title-year { position: absolute; left: 6px; bottom: 6px; display: flex; flex-direction: column; gap: 2px; pointer-events: none; }
 .title-year b { font: 700 clamp(36px, 4.4vw, 78px)/1 var(--f-disp); letter-spacing: -.04em; color: var(--accent); font-variant-numeric: tabular-nums; }
 .title-year span { font: 500 13px var(--f-mono); color: var(--muted); }
-.tdot { fill: var(--surface); stroke: var(--faint); stroke-width: 1; transition: fill .5s, stroke .5s; cursor: pointer; }
-.tdot.on { fill: var(--accent); stroke: var(--surface); stroke-width: 1.4; }
-.tdot.new { fill: var(--amber); }
-.pulse { fill: none; stroke: var(--amber); stroke-width: 2; pointer-events: none; }
 .s-title .map-sea { fill: transparent; }
 .s-title .map-ctx { fill: color-mix(in srgb, var(--land-ctx) 55%, transparent); }
 html.deck-mode .title-body { grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); }
@@ -84,7 +80,7 @@ html.deck-mode .title-map { height: 100%; }
 .rules-top { flex: 1.6; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .rules-bottom { flex: none; display: flex; flex-direction: column; gap: 8px; }
 .caps-svg { flex: 1; width: 100%; min-height: 180px; display: block; }
-.platforms-svg { width: 100%; height: 64px; display: block; }
+.platforms-svg { width: 100%; height: 74px; display: block; }
 .cap-city { font: 600 13.5px var(--f-body); fill: var(--ink); }
 .bl { font: 600 11.5px var(--f-mono); fill: var(--accent-ink); pointer-events: none; }
 .pl-n { font: 700 15px var(--f-mono); fill: var(--accent-ink); }
@@ -188,9 +184,9 @@ html.deck-mode .novelty { grid-column: 1 / -1; }
 }
 .mq:hover { border-color: var(--accent); }
 .mq[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
-.mq-top { display: flex; align-items: center; gap: 8px; }
+.mq-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .mq-top b { font: 600 22px/1 var(--f-disp); }
-.mq-top em { font-style: normal; font: 500 11px var(--f-mono); color: var(--muted); margin-left: auto; }
+.mq-top em { font: 500 11px/1.2 var(--f-mono); font-style: normal; color: var(--muted); }
 .mq-c { font-size: 11.5px; color: var(--ink-2); line-height: 1.35; }
 
 /* ---------- 18. тематика ---------- */
@@ -259,7 +255,7 @@ html.deck-mode .refs { grid-template-columns: 1fr 1fr; align-content: start; ove
 
 /* ---------- вузькі екрани (стрічка слайдів) ---------- */
 @media (max-width: 899px), (max-height: 559px) {
-  .diff-vis { height: auto; }
+  .diff-vis, .funds-vis, .share-vis, .votes-vis { height: auto; }
   .diff-map { height: min(64vh, 460px); flex: none; }
   .funds-vis .fill-wrap, .share-vis .fill-wrap, .votes-vis .fill-wrap { min-height: 380px; }
   .share-vis .fill-wrap { min-height: 560px; }
@@ -280,10 +276,10 @@ html.deck-mode .refs { grid-template-columns: 1fr 1fr; align-content: start; ove
 }
 
 /* ---------- висновки: міні-графіки ---------- */
-.mini { width: 100%; height: clamp(70px, 11vh, 120px); display: block; }
+.mini { width: 100%; height: clamp(84px, 13vh, 140px); display: block; }
+html.deck-mode .concl .mini { flex: 1; min-height: 110px; max-height: 300px; height: auto; }
 html.deck-mode .concl { align-content: stretch; padding-block: clamp(4px, 2vh, 28px); }
 html.deck-mode .concl article { justify-content: flex-start; }
-html.deck-mode .concl article p { margin-top: auto; }
 
 /* ---------- завершення ---------- */
 .s-end { overflow: hidden; }
@@ -323,3 +319,9 @@ html:not(.deck-mode) .hint-keys { display: none; }
 #holosuvannia .big b { font-size: clamp(24px, 2.7vw, 48px); }
 .supplement summary { cursor: pointer; color: var(--accent); }
 .cap .supplement p { font-size: inherit; margin-top: 8px; }
+
+/* ---------- зв'язки й порівняння міст (спільні стилі — ../css/explore.css) ---------- */
+#porivniannia .s-body { grid-template-rows: auto minmax(0, 1fr); gap: clamp(12px, 1.6vh, 22px); }
+html.deck-mode #porivniannia .x-cmp-grid svg { flex: 1; min-height: 0; height: auto; }
+.nav .find-lbl { display: none; }
+@media (min-width: 1200px) { .nav .find-lbl { display: inline; } }

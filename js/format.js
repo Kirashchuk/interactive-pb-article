@@ -31,9 +31,16 @@ export const METRIC_LABELS = {
   winners: 'проєкти-переможці',
 };
 
+/** «1 місто», «2 міста», «5 міст» */
+export function plural(n, one, few, many) {
+  const a = n % 10, b = n % 100;
+  if (a === 1 && b !== 11) return one;
+  return a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+}
+
 /** Підпис для читання року: «519 млн грн сумарно» / «5 172 заявки». */
 export function totalReadout(totals, metric) {
   if (metric === 'amount') return `${fmtUAH(totals.amount)} сумарно`;
-  if (metric === 'applications') return `${fmtInt(totals.applications)} заявок`;
-  return `${fmtInt(totals.winners)} проєктів-переможців`;
+  if (metric === 'applications') return `${fmtInt(totals.applications)} ${plural(totals.applications, 'заявка', 'заявки', 'заявок')}`;
+  return `${fmtInt(totals.winners)} ${plural(totals.winners, 'проєкт-переможець', 'проєкти-переможці', 'проєктів-переможців')}`;
 }

@@ -1,6 +1,6 @@
 // Слайди 1–10: титул, цикл, логіки, правила, рамка, база даних, дифузія, кошти, концентрація
 /* global d3 */
-import { box, cities as citiesN, esc, fmtInt, fmt1, fmtPct, fmtMln, row, tipOn, reduceMotion, animate, REGION_LABEL, SIZE_LABEL } from "./util.js";
+import { box, cities as citiesN, esc, fmtInt, fmt1, fmtPct, fmtMln, row, tipOn, reduceMotion, animate, setPlaying, REGION_LABEL, SIZE_LABEL } from "./util.js";
 import { baseMap, cityLabels, drawContours, OBLAST_REGION } from "./map.js";
 import { openCity } from "./city.js";
 
@@ -31,14 +31,15 @@ export function title(el, data) {
     }
   }
   function render() {
-    drawContours(el.querySelector("#contours"));
+    const contours = el.querySelector("#contours"); // у статті горизонталі малює сам титульний аркуш
+    if (contours) drawContours(contours);
     m = baseMap(svg, { context: false, scale: false, pad: 8 });
     rings = m.top.append("g");
     dots = m.top.append("g").selectAll("circle").data(cs).join("circle").attr("class", "tdot")
       .attr("cx", (d) => xy(m, d)[0]).attr("cy", (d) => xy(m, d)[1]).attr("r", (d) => r(d.pop));
     tipOn(dots, (d) => cityTip(d, row("перший рік", d.first)));
     dots.on("click", (e, d) => openCity(d.name));
-    cityLabels(m.top, cs, m.proj, (d) => r(d.pop), new Set(["Київ", "Харків", "Одеса", "Дніпро", "Львів"]));
+    cityLabels(m.top, cs, m.proj, (d) => r(d.pop), { names: new Set(["Київ", "Харків", "Одеса", "Дніпро", "Львів"]) });
     setYear(year, false);
   }
   function enter() {
@@ -88,7 +89,8 @@ export function cycle(el) {
     const { w, h } = box(svg);
     const s = d3.select(svg).attr("viewBox", `0 0 ${w} ${h}`);
     s.selectAll("*").remove();
-    const R = Math.min(w * 0.4, h * 0.36), cx = w / 2, cy = h / 2 + 4, nr = Math.max(26, Math.min(48, R * 0.24));
+    // Радіус рахуємо так, щоб над «Ідеєю» й під «Голосуванням» лишалося місце для підписів
+    const R = Math.min(w * 0.4, (h / 2 - 50) / 1.24), cx = w / 2, cy = h / 2 + 8, nr = Math.max(26, Math.min(48, R * 0.24));
     geom = { R, cx, cy };
     const ang = (i) => (-90 + i * 60) * Math.PI / 180;
     s.append("defs").append("marker").attr("id", "cyc-arrow").attr("viewBox", "0 0 10 10").attr("refX", 7).attr("refY", 5)
@@ -108,9 +110,11 @@ export function cycle(el) {
     nodes.append("circle").attr("r", nr);
     nodes.append("path").attr("d", (d) => ICONS[d.k]).attr("transform", `translate(${-nr * 0.42},${-nr * 0.42}) scale(${nr * 0.84 / 24})`);
     nodes.append("text").attr("class", "cyc-num").attr("y", -nr - 8).attr("text-anchor", "middle").text((d, i) => String(i + 1).padStart(2, "0"));
-    nodes.append("text").attr("class", "cyc-lbl").attr("text-anchor", (d, i) => (i === 0 || i === 3 ? "middle" : i < 3 ? "start" : "end"))
-      .attr("x", (d, i) => (i === 0 || i === 3 ? 0 : i < 3 ? nr + 10 : -nr - 10))
-      .attr("y", (d, i) => (i === 0 ? -nr - 26 : i === 3 ? nr + 24 : 5)).text((d) => d.t);
+    // На вузькому екрані бічні підписи не вміщаються збоку — ставимо їх під вузлами
+    const under = (i) => i === 3 || (i > 0 && w < 520);
+    nodes.append("text").attr("class", "cyc-lbl halo").attr("text-anchor", (d, i) => (i === 0 || under(i) ? "middle" : i < 3 ? "start" : "end"))
+      .attr("x", (d, i) => (i === 0 || under(i) ? 0 : i < 3 ? nr + 10 : -nr - 10))
+      .attr("y", (d, i) => (i === 0 ? -nr - 26 : under(i) ? nr + 24 : 5)).text((d) => d.t);
     nodes.on("click keydown", (e, d) => {
       if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault(); clearInterval(auto); setActive(STEPS.indexOf(d));
@@ -166,7 +170,7 @@ export function logics(el) {
     const cardH = getComputedStyle(card).position === "absolute" ? card.offsetHeight + 16 : 0;
     const narrow = w < 560;
     const side = Math.min(w * (narrow ? 0.8 : 0.62), (h - cardH - (narrow ? 130 : 110)) / 0.866);
-    const th = side * 0.866, cx = w / 2, top = 56 + (h - cardH - 110 - th) / 2;
+    const th = side * 0.866, cx = w / 2, top = 62 + (h - cardH - 110 - th) / 2;
     const V = [[cx, top], [cx - side / 2, top + th], [cx + side / 2, top + th]];
     const bary = (a, b, c) => [a * V[0][0] + b * V[1][0] + c * V[2][0], a * V[0][1] + b * V[1][1] + c * V[2][1]];
     s.append("path").attr("d", `M${V[0]}L${V[1]}L${V[2]}Z`).style("fill", "var(--surface)").style("stroke", "var(--ink-2)").attr("stroke-width", 1.4);
@@ -183,10 +187,10 @@ export function logics(el) {
     const anchor = (i) => (i === 0 ? "middle" : narrow ? (i === 1 ? "start" : "end") : i === 1 ? "end" : "start");
     const lx = (i) => (i === 0 ? 0 : narrow ? (i === 1 ? -12 : 12) : i === 1 ? -18 : 18);
     vg.append("text").attr("class", "lg-t").attr("text-anchor", (d, i) => anchor(i))
-      .attr("x", (d, i) => lx(i)).attr("y", (d, i) => (i === 0 ? -22 : narrow ? 30 : 6)).text((d) => d.t)
+      .attr("x", (d, i) => lx(i)).attr("y", (d, i) => (i === 0 ? -42 : narrow ? 30 : 6)).text((d) => d.t)
       .style("font-size", narrow ? "13px" : null);
     vg.append("text").attr("class", "lg-s").attr("text-anchor", (d, i) => anchor(i))
-      .attr("x", (d, i) => lx(i)).attr("y", (d, i) => (i === 0 ? -40 : narrow ? 47 : 24))
+      .attr("x", (d, i) => lx(i)).attr("y", (d, i) => (i === 0 ? -22 : narrow ? 47 : 24))
       .text((d, i) => ["правила й відповідальність", "ресурси й технології", "локальне знання"][i])
       .style("display", (d, i) => (narrow && i > 0 ? "none" : null));
     vg.on("click keydown", (e, d) => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); show(LOGICS.indexOf(d)); });
@@ -209,11 +213,11 @@ export function rules(el, data) {
     const { w, h } = box(svg);
     const s = d3.select(svg).attr("viewBox", `0 0 ${w} ${h}`);
     s.selectAll("*").remove();
-    const m = { t: 14, r: 30, b: 28, l: Math.min(150, w * 0.24) };
+    const m = { t: 14, r: 30, b: 28, l: Math.max(130, Math.min(150, w * 0.24)) };
     const x = d3.scaleLog([10, 3500], [m.l, w - m.r]);
     const y = d3.scaleBand(data.caps.map((d) => d.city), [m.t, h - m.b]).padding(0.38);
     s.append("g").attr("class", "ax grid").attr("transform", `translate(0,${h - m.b})`)
-      .call(d3.axisBottom(x).tickValues([10, 30, 100, 300, 1000, 3000]).tickSize(-(h - m.t - m.b))
+      .call(d3.axisBottom(x).tickValues(w < 480 ? [10, 100, 1000] : [10, 30, 100, 300, 1000, 3000]).tickSize(-(h - m.t - m.b))
         .tickFormat((v) => (v >= 1000 ? `${v / 1000} млн` : `${v} тис.`)));
     const rows = s.append("g").selectAll("g").data(data.caps).join("g").attr("transform", (d) => `translate(0,${y(d.city)})`);
     rows.append("text").attr("class", "cap-city").attr("x", m.l - 12).attr("y", y.bandwidth() / 2 + 5).attr("text-anchor", "end")
@@ -243,11 +247,12 @@ export function rules(el, data) {
     const px = d3.scaleLinear([0, 34], [0, pw]);
     let acc = 0;
     P.forEach((d) => { d.x0 = acc; acc += d.n; });
-    const bh = Math.min(34, ph * 0.45);
+    const bh = Math.min(34, ph * 0.45, ph - 40);
     p.selectAll("rect").data(P).join("rect").attr("x", (d) => px(d.x0)).attr("width", (d) => px(d.n) - 2).attr("y", 0).attr("height", bh).attr("rx", 4).style("fill", (d) => d.c);
     p.selectAll("text.n").data(P).join("text").attr("class", "pl-n").attr("x", (d) => px(d.x0) + 10).attr("y", bh / 2 + 5).text((d) => d.n);
     p.selectAll("text.t").data(P).join("text").attr("class", "pl-t")
-      .attr("x", (d, i) => (i === 2 ? pw : px(d.x0))).attr("text-anchor", (d, i) => (i === 2 ? "end" : "start")).attr("y", bh + 18).text((d) => d.t);
+      .attr("x", (d, i) => (i === 2 ? pw : px(d.x0))).attr("text-anchor", (d, i) => (i === 2 ? "end" : "start"))
+      .attr("y", (d, i) => bh + (i === 2 && pw < 560 ? 35 : 18)).text((d) => d.t);
   }
   render();
   return { render };
@@ -286,8 +291,7 @@ export function frame(el, data) {
       .style("fill", "none").style("stroke", "var(--alert)").attr("stroke-width", 1.8).attr("stroke-dasharray", "3 2").style("pointer-events", "none");
     tipOn(dots, (d) => cityTip(d, row("людність", fmtInt(d.pop)) + row("макрорегіон", REGION_LABEL[d.region]) + row("перший рік БУ", d.first)));
     dots.on("click", (e, d) => openCity(d.name));
-    cityLabels(m.top, cs, m.proj, (d) => r(d.pop), m.w > 640 ? null : new Set(cs.filter((c) => c.pop > 400000).map((c) => c.name)))
-      .classed("small", (d) => d.pop < 200000);
+    cityLabels(m.top, cs, m.proj, (d) => r(d.pop), { small: (c) => c.pop < 200000 || m.w < 640, leader: m.w > 640 });
     paint();
   }
   el.querySelectorAll("[data-frame]").forEach((b) => b.addEventListener("click", () => {
@@ -299,40 +303,70 @@ export function frame(el, data) {
   return { render };
 }
 
-// ---------- 7. Заповненість бази «місто–рік» ----------
+// ---------- 7. Матриця «місто–рік»: повнота або значення показника ----------
+const HM = {
+  full: { btn: "Повнота" },
+  apps: { btn: "Заявки", ttl: "Заявок за рік", br: [50, 100, 250], lbl: ["1–49", "50–99", "100–249", "250 і більше"], get: (c, y) => c.y[y][0], f: fmtInt, sum: true },
+  wins: { btn: "Переможці", ttl: "Переможців за рік", br: [15, 35, 60], lbl: ["1–14", "15–34", "35–59", "60 і більше"], get: (c, y) => c.y[y][1], f: fmtInt, sum: true },
+  mln: { btn: "Кошти", ttl: "Кошти за рік, млн грн", br: [5, 20, 50], lbl: ["< 5", "5–19", "20–49", "50 і більше"], get: (c, y) => c.y[y][2], f: (v) => fmtInt(Math.round(v)), tip: (v) => fmtMln(v) + " грн", sum: true },
+  share: { btn: "Частка", ttl: "Частка у видатках міста, 2018–2021", br: [0.2, 0.3, 0.5], lbl: ["< 0,20%", "0,20–0,29%", "0,30–0,49%", "≥ 0,50%"], get: (c, y) => c.sh?.[y], f: (v) => fmtPct(v) },
+};
 export function completeness(el, data) {
-  const svg = el.querySelector("#compl-svg"), legend = el.querySelector("#compl-legend");
-  const rows = data.cities.slice().sort((a, b) => a.first - b.first || a.name.localeCompare(b.name, "uk"));
+  const svg = el.querySelector("#compl-svg"), legend = el.querySelector("#compl-legend"), seg = el.querySelector("#compl-seg");
+  const byStart = data.cities.slice().sort((a, b) => a.first - b.first || a.name.localeCompare(b.name, "uk"));
   const FILL = ["var(--surface)", "var(--q1)", "var(--q2)", "var(--q4)"];
-  legend.innerHTML = `<span class="ttl">Показників у позиції</span>` +
-    [[3, "усі три"], [2, "два"], [1, "один"]].map(([k, t]) => `<span><i style="background:${FILL[k]};border-radius:2px"></i>${t}</span>`).join("") +
-    `<span><i style="background:var(--surface);border:1px solid var(--faint);border-radius:2px"></i>не підтверджено</span>` +
-    `<span><i style="background:var(--surface-2);border-radius:2px;opacity:.6"></i>до запуску</span>` +
-    `<span><i style="background:var(--alert-soft);border:1px solid var(--alert);border-radius:2px"></i>окупація</span>`;
+  let mode = "full", prev = new Map();
+  const total = (c) => (HM[mode].sum ? d3.sum(YEARS, (y) => HM[mode].get(c, y)) : c.share ?? -1);
+  seg.innerHTML = Object.entries(HM).map(([k, m]) => `<button type="button" data-hm="${k}" aria-pressed="${k === mode}">${m.btn}</button>`).join("");
+  seg.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+    mode = b.dataset.hm;
+    seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    render(true);
+  }));
+  function drawLegend() {
+    const states = `<span><i style="background:var(--surface);border:1px solid var(--faint);border-radius:2px"></i>не підтверджено</span>` +
+      `<span><i style="background:var(--surface-2);border-radius:2px;opacity:.6"></i>до запуску</span>` +
+      `<span><i style="background:var(--alert-soft);border:1px solid var(--alert);border-radius:2px"></i>окупація</span>`;
+    const M = HM[mode];
+    legend.innerHTML = mode === "full"
+      ? `<span class="ttl">Показників у позиції</span>` + [[3, "усі три"], [2, "два"], [1, "один"]].map(([k, t]) => `<span><i style="background:${FILL[k]};border-radius:2px"></i>${t}</span>`).join("") + states
+      : `<span class="ttl">${M.ttl}</span>` + M.lbl.map((t, k) => `<span><i style="background:var(--q${k + 1});border-radius:2px"></i>${t}</span>`).join("") + states;
+  }
   const cellInfo = (c, y) => {
     const i = (y - 2015) * 3, mk = c.mask.slice(i, i + 3), n = [...mk].filter((x) => x === "1").length;
-    return { mk, n, pre: y < c.first, occ: c.occupied && y >= 2022 };
+    return { mk, n, v: mode === "full" ? null : HM[mode].get(c, y), pre: y < c.first, occ: c.occupied && y >= 2022 };
   };
-  function render() {
+  const has = (d) => (mode === "full" ? d.n > 0 : d.v > 0);
+  const fill = (d) => (mode === "full" ? FILL[d.n] : has(d) ? `var(--q${d3.bisect(HM[mode].br, d.v) + 1})` : "var(--surface)");
+  function render(move = false) {
+    drawLegend();
+    const M = HM[mode];
+    const rows = mode === "full" ? byStart : byStart.slice().sort((a, b) => total(b) - total(a));
     const { w, h } = box(svg);
     const s = d3.select(svg).attr("viewBox", `0 0 ${w} ${h}`);
     s.selectAll("*").remove();
-    const m = { t: 24, r: 34, b: 26, l: Math.min(132, w * 0.3) };
+    const slim = w < 480;   // телефон: роки через один, підсумки років вертикально
+    const m = { t: 24, r: mode === "full" ? (slim ? 20 : 34) : 48, b: slim ? 40 : 26, l: slim ? 118 : Math.min(132, w * 0.3) };
     const x = d3.scaleBand(YEARS, [m.l, w - m.r]).paddingInner(0.12);
     const y = d3.scaleBand(rows.map((c) => c.name), [m.t, h - m.b]).paddingInner(0.16);
-    s.append("g").selectAll("text").data(YEARS).join("text").attr("class", "vlbl muted").attr("x", (d) => x(d) + x.bandwidth() / 2)
-      .attr("y", m.t - 9).attr("text-anchor", "middle").text((d) => (x.bandwidth() < 40 ? "’" + String(d).slice(2) : d));
-    const rg = s.append("g").selectAll("g").data(rows).join("g").attr("transform", (c) => `translate(0,${y(c.name)})`)
+    const heads = s.append("g").selectAll("text").data(YEARS).join("text").attr("class", "vlbl muted").attr("x", (d) => x(d) + x.bandwidth() / 2)
+      .attr("y", m.t - 9).attr("text-anchor", "middle").text((d) => (slim && d % 2 === 0 ? "" : x.bandwidth() < 40 ? "’" + String(d).slice(2) : d));
+    const at = (name) => `translate(0,${y(name)})`;
+    const rg = s.append("g").selectAll("g").data(rows).join("g")
+      .attr("transform", (c) => (move && prev.has(c.name) ? `translate(0,${prev.get(c.name)})` : at(c.name)))
       .attr("class", "hm-row").style("cursor", "pointer").on("click", (e, c) => openCity(c.name));
+    if (move) animate(rg, (t) => t.attr("transform", (c) => at(c.name)), { duration: 700 });
+    prev = new Map(rows.map((c) => [c.name, y(c.name)]));
     rg.append("rect").attr("x", m.l - 10).attr("width", 3).attr("height", y.bandwidth()).style("fill", (c) => `var(--rg-${c.region})`);
     rg.append("text").attr("class", "hm-lbl").attr("x", m.l - 14).attr("y", y.bandwidth() / 2 + 4).attr("text-anchor", "end")
       .style("font-size", Math.min(12, y.bandwidth() * 0.9) + "px").text((c) => c.name);
     const cells = rg.selectAll("rect.cell").data((c) => YEARS.map((yy) => ({ c, y: yy, ...cellInfo(c, yy) }))).join("rect")
       .attr("class", "cell").attr("x", (d) => x(d.y)).attr("width", x.bandwidth()).attr("height", y.bandwidth()).attr("rx", 2)
-      .style("fill", (d) => (d.pre ? "var(--surface-2)" : d.occ && !d.n ? "var(--alert-soft)" : FILL[d.n]))
+      .style("fill", (d) => (d.pre ? "var(--surface-2)" : d.occ && !has(d) ? "var(--alert-soft)" : fill(d)))
       .style("opacity", (d) => (d.pre ? 0.55 : 1))
-      .style("stroke", (d) => (d.pre ? "none" : d.occ && !d.n ? "var(--alert)" : d.n ? "none" : "var(--line)"))
+      .style("stroke", (d) => (d.pre ? "none" : d.occ && !has(d) ? "var(--alert)" : has(d) ? "none" : "var(--line)"))
       .attr("stroke-width", 1);
+    cells.on("pointerenter.h", (e, d) => heads.classed("cur", (yy) => yy === d.y)).on("pointerleave.h", () => heads.classed("cur", false));
     tipOn(cells, (d) => {
       const v = d.c.y[d.y];
       let note = "";
@@ -341,18 +375,22 @@ export function completeness(el, data) {
       else if (d.pre) note = "до першого циклу";
       else if (d.occ && !d.n) note = "окупація";
       else if (!d.n) note = "немає підтверджених даних";
-      return `<b>${esc(d.c.name)} · ${d.y}</b>${row("заявки", d.mk[0] === "1" ? (v[0] != null ? fmtInt(v[0]) : "є") : "—")}${row("переможці", d.mk[1] === "1" ? (v[1] != null ? fmtInt(v[1]) : "є") : "—")}${row("сума", d.mk[2] === "1" ? (v[2] != null ? fmtMln(v[2]) + " грн" : "є") : "—")}${note ? `<div class="hint">${esc(note)}</div>` : ""}`;
+      return `<b>${esc(d.c.name)} · ${d.y}</b>${row("заявки", d.mk[0] === "1" ? (v[0] != null ? fmtInt(v[0]) : "є") : "—")}${row("переможці", d.mk[1] === "1" ? (v[1] != null ? fmtInt(v[1]) : "є") : "—")}${row("сума", d.mk[2] === "1" ? (v[2] != null ? fmtMln(v[2]) + " грн" : "є") : "—")}${d.c.sh?.[d.y] != null ? row("частка у видатках", fmtPct(d.c.sh[d.y])) : ""}${note ? `<div class="hint">${esc(note)}</div>` : ""}`;
     });
+    // Праворуч — підсумок міста, внизу — підсумок року
+    const full3 = (c) => YEARS.filter((yy) => cellInfo(c, yy).n === 3).length || "";
     rg.append("text").attr("class", "vlbl muted").attr("x", w - m.r + 8).attr("y", y.bandwidth() / 2 + 4).style("font-size", "10.5px")
-      .text((c) => YEARS.filter((yy) => cellInfo(c, yy).n === 3).length || "");
-    s.append("text").attr("class", "vlbl muted").attr("x", w - m.r + 8).attr("y", m.t - 9).style("font-size", "10px").text("Σ");
-    s.append("g").selectAll("text").data(YEARS).join("text").attr("class", "vlbl").attr("x", (d) => x(d) + x.bandwidth() / 2)
-      .attr("y", h - 8).attr("text-anchor", "middle").style("font-size", "11px")
-      .text((yy) => rows.filter((c) => cellInfo(c, yy).n === 3).length);
-    s.append("text").attr("class", "vlbl muted").attr("x", m.l - 14).attr("y", h - 8).attr("text-anchor", "end").style("font-size", "10.5px").text("усі три показники");
+      .text((c) => (mode === "full" ? full3(c) : M.sum ? (total(c) ? M.f(total(c)) : "") : c.share == null ? "" : M.f(c.share)));
+    s.append("text").attr("class", "vlbl muted").attr("x", w - m.r + 8).attr("y", m.t - 9).style("font-size", "10px").text(mode === "share" ? "зваж." : "Σ");
+    const yearSum = (yy) => (mode === "full" ? rows.filter((c) => cellInfo(c, yy).n === 3).length : M.sum ? M.f(d3.sum(rows, (c) => M.get(c, yy))) : "");
+    s.append("g").selectAll("text").data(YEARS).join("text").attr("class", "vlbl")
+      .attr("transform", (d) => `translate(${x(d) + x.bandwidth() / 2 + (slim ? 4 : 0)},${slim ? h - m.b + 6 : h - 8})${slim ? "rotate(-90)" : ""}`)
+      .attr("text-anchor", slim ? "end" : "middle").style("font-size", !slim && x.bandwidth() < 34 ? "9px" : "11px").text(yearSum);
+    s.append("text").attr("class", "vlbl muted").attr("x", m.l - 14).attr("y", slim ? h - m.b + 16 : h - 8).attr("text-anchor", "end").style("font-size", "10.5px")
+      .text(mode === "full" ? (slim ? "усі три" : "усі три показники") : M.sum ? "разом за рік" : "");
   }
   render();
-  return { render };
+  return { render: () => render() };
 }
 
 // ---------- 8. Дифузія ----------
@@ -388,8 +426,8 @@ export function diffusion(el, data) {
     if (!dots) return;
     dots.attr("class", (c) => `city st-${state(c, y)}`).attr("r", (c) => (state(c, y) === "pre" ? r(c.pop) * 0.55 : r(c.pop)));
     xs.style("display", (c) => (state(c, y) === "occ" ? null : "none"));
-    m.top.selectAll(".clbl").remove();
-    cityLabels(m.top, cs, m.proj, (c) => r(c.pop), new Set(cs.filter((c) => c.first === y).map((c) => c.name)), "clbl new-lbl");
+    m.top.selectAll(".clbls").remove();
+    cityLabels(m.top, cs, m.proj, (c) => r(c.pop), { names: new Set(cs.filter((c) => c.first === y).map((c) => c.name)), cls: "clbl new-lbl" });
     drawStrip();
   }
   function drawStrip() {
@@ -405,12 +443,12 @@ export function diffusion(el, data) {
     g.append("rect").attr("x", (d) => x(d.year) - 2).attr("width", x.bandwidth() + 4).attr("y", 0).attr("height", h).style("fill", "transparent");
     g.append("rect").attr("x", (d) => x(d.year)).attr("width", x.bandwidth()).attr("y", (d) => yS(d.citiesWin)).attr("height", (d) => yS(0) - yS(d.citiesWin)).attr("rx", 2)
       .style("fill", (d) => (d.year === year ? "var(--accent)" : d.year >= 2022 ? "var(--alert)" : "var(--q2)")).style("opacity", (d) => (d.year === year ? 1 : 0.55));
-    g.append("text").attr("class", "vlbl").attr("x", (d) => x(d.year) + x.bandwidth() / 2).attr("y", (d) => yS(d.citiesWin) - 4).attr("text-anchor", "middle")
-      .style("font-size", "10.5px").text((d) => d.citiesWin);
     g.append("text").attr("class", "vlbl muted").attr("x", (d) => x(d.year) + x.bandwidth() / 2).attr("y", h - 5).attr("text-anchor", "middle")
       .style("font-size", "10.5px").style("font-weight", (d) => (d.year === year ? 700 : 500)).text((d) => d.year);
     const line = d3.line().x((d) => x(d.year) + x.bandwidth() / 2).y((d) => yS(d.launched)).curve(d3.curveStepAfter);
-    s.append("path").datum(A).attr("d", line).style("fill", "none").style("stroke", "var(--ink-2)").attr("stroke-width", 1.4).attr("stroke-dasharray", "4 3");
+    s.append("path").style("pointer-events", "none").datum(A).attr("d", line).style("fill", "none").style("stroke", "var(--ink-2)").attr("stroke-width", 1.4).attr("stroke-dasharray", "4 3");
+    s.append("g").selectAll("text").data(A).join("text").attr("class", "vlbl halo").attr("x", (d) => x(d.year) + x.bandwidth() / 2).attr("y", (d) => yS(d.citiesWin) - 4).attr("text-anchor", "middle")
+      .style("font-size", "10.5px").text((d) => d.citiesWin);
     s.append("text").attr("class", "annot").attr("x", x(2024)).attr("y", yS(35) - 4).attr("text-anchor", "middle").style("font-size", "11px").text("запущено, наростаючим");
     s.append("text").attr("class", "annot").attr("x", x(2015)).attr("y", 11).style("font-size", "11px").text("міст із переможцями за рік");
   }
@@ -427,15 +465,15 @@ export function diffusion(el, data) {
       .attr("d", (c) => { const [x, y] = xy(m, c), k = 7; return `M${x - k},${y - k}L${x + k},${y + k}M${x + k},${y - k}L${x - k},${y + k}`; });
     setYear(year);
   }
-  function stop() { clearInterval(timer); timer = null; play.querySelector("span").textContent = "Відтворити"; }
+  function stop() { clearInterval(timer); timer = null; setPlaying(play, false); }
   function run(from, to) {
     stop();
     let y = from;
     setYear(y);
-    play.querySelector("span").textContent = "Пауза";
+    setPlaying(play, true);
     timer = setInterval(() => { y += 1; if (y > to) { stop(); return; } setYear(y); }, reduceMotion() ? 400 : 1000);
   }
-  play.addEventListener("click", () => (timer ? stop() : run(year >= 2025 ? 2015 : 2015, 2025)));
+  play.addEventListener("click", () => (timer ? stop() : run(2015, 2025)));
   render();
   return {
     render,
@@ -453,7 +491,8 @@ export function funds(el, data) {
     const { w, h } = box(svg);
     const s = d3.select(svg).attr("viewBox", `0 0 ${w} ${h}`);
     s.selectAll("*").remove();
-    const mg = { t: 70, r: 12, b: 26, l: 48 };
+    const slim = w < 480;   // телефон: короткі роки й підписи
+    const mg = { t: 70, r: 12, b: 26, l: slim ? 34 : 48 };
     const x = d3.scaleBand(YEARS, [mg.l, w - mg.r]).padding(0.26);
     const val = (d) => (metric === "amount" ? d[price] : metric === "cities" ? d.citiesWin : d.docShare);
     const ghost = (d) => (metric === "amount" ? d[price === "real" ? "nominal" : "real"] : null);
@@ -462,11 +501,12 @@ export function funds(el, data) {
     // Смуга воєнних років
     s.append("rect").attr("x", x(2022) - x.step() * x.padding() / 2).attr("width", w - mg.r - x(2022) + x.step() * x.padding() / 2)
       .attr("y", 24).attr("height", h - mg.b - 24).style("fill", "var(--alert-soft)").style("opacity", 0.55);
-    s.append("text").attr("class", "annot").attr("x", x(2022)).attr("y", 40).style("fill", "var(--alert)").style("font-weight", 600).text("повномасштабна війна");
+    s.append("text").attr("class", "annot").attr("x", slim ? w - mg.r - 2 : x(2022)).attr("y", 40).attr("text-anchor", slim ? "end" : "start")
+      .style("font-size", slim ? "10px" : null).style("fill", "var(--alert)").style("font-weight", 600).text("повномасштабна війна");
     const fmtY = metric === "share" ? (v) => String(v.toFixed(2)).replace(".", ",") : (v) => fmtInt(v);
     s.append("g").attr("class", "ax grid").attr("transform", `translate(${mg.l},0)`)
       .call(d3.axisLeft(y).ticks(5).tickSize(-(w - mg.l - mg.r)).tickFormat(fmtY));
-    s.append("g").attr("class", "ax").attr("transform", `translate(0,${h - mg.b})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8));
+    s.append("g").attr("class", "ax").attr("transform", `translate(0,${h - mg.b})`).call(d3.axisBottom(x).tickSize(0).tickPadding(8).tickFormat((v) => (slim ? "’" + String(v).slice(2) : v)));
     if (metric === "cities") {
       s.append("line").attr("x1", mg.l).attr("x2", w - mg.r).attr("y1", y(35)).attr("y2", y(35)).attr("class", "annot-line");
       s.append("text").attr("class", "annot").attr("x", mg.l + 4).attr("y", y(35) - 5).text("рамка — 35 міст");
@@ -483,9 +523,10 @@ export function funds(el, data) {
         .style("fill", "none").style("stroke", "var(--ink)").style("stroke-opacity", 0.55).attr("stroke-width", 1.4).attr("stroke-dasharray", "4 3");
     }
     tipOn(prim, (d) => `<b>${d.year}</b>${row("кошти, ціни 2021", fmtMln(d.real))}${row("кошти, номінально", fmtMln(d.nominal))}${row("міст із переможцями", d.citiesWin)}${row("% видатків 35 міст", d.docShare == null ? "—" : fmtPct(d.docShare, 3))}`);
-    bars.append("text").attr("class", "vlbl").attr("x", (d) => x(d.year) + x.bandwidth() / 2).attr("y", (d) => y(val(d) || 0) - 6).attr("text-anchor", "middle")
+    bars.append("text").attr("class", "vlbl halo").attr("x", (d) => x(d.year) + x.bandwidth() / 2).attr("y", (d) => y(Math.max(val(d) || 0, ghost(d) || 0)) - 6).attr("text-anchor", "middle")
       .text((d) => {
         const v = val(d);
+        if (d.year === 2022 && !v) return metric === "share" ? "н/д" : ""; // замість нуля — пояснення «нових відборів немає»
         if (v == null) return metric === "share" ? "н/д" : "";
         if (metric === "share") return String(v < 0.1 ? v.toFixed(3) : v.toFixed(2)).replace(".", ",");
         return fmtInt(Math.round(v));
@@ -499,14 +540,15 @@ export function funds(el, data) {
         s.append("path").attr("d", `M${x0},${yy + 6}V${yy}H${x1}V${yy + 6}`).style("fill", "none").style("stroke", "var(--ink-2)");
         s.append("text").attr("class", "vlbl").attr("x", (x0 + x1) / 2).attr("y", yy - 6).attr("text-anchor", "middle").text(txt);
       };
-      const top = (ys) => y(d3.max(A.filter((d) => ys(d.year)), (d) => d[price])) - 26;
+      const top = (ys) => y(d3.max(A.filter((d) => ys(d.year)), (d) => Math.max(d.real, d.nominal))) - 26;
       brk(2015, 2021, `Σ ${fmtInt(Math.round(pre))} млн грн`, top((yy) => yy <= 2021));
-      brk(2023, 2025, price === "real" ? `Σ ${fmtInt(post)} млн · 2,8% довоєнного` : `Σ ${fmt1(post)} млн грн`, top((yy) => yy >= 2023));
+      brk(2023, 2025, price === "real" ? `Σ ${fmtInt(post)} млн${slim ? "" : " · 2,8% довоєнного"}` : `Σ ${fmt1(post)} млн грн`, top((yy) => yy >= 2023));
       s.append("text").attr("class", "annot").attr("x", mg.l).attr("y", 14)
         .text(price === "real" ? "Стовпчики — ціни 2021 р.; пунктир — номінально" : "Стовпчики — номінально; пунктир — ціни 2021 р.");
     }
-    s.append("text").attr("class", "annot").attr("x", x(2022) + x.bandwidth() / 2).attr("y", y(0) - 22).attr("text-anchor", "middle").style("font-size", "10.5px").text("нових відборів");
-    s.append("text").attr("class", "annot").attr("x", x(2022) + x.bandwidth() / 2).attr("y", y(0) - 9).attr("text-anchor", "middle").style("font-size", "10.5px").text("немає");
+    const none = s.append("g").attr("transform", `translate(${x(2022) + x.bandwidth() / 2},${y(0)})`);
+    if (slim) none.append("text").attr("class", "annot").attr("transform", "rotate(-90)").attr("x", 8).attr("y", 4).style("font-size", "10.5px").text("нових відборів немає");
+    else none.selectAll("text").data([["нових відборів", -22], ["немає", -9]]).join("text").attr("class", "annot").attr("y", (d) => d[1]).attr("text-anchor", "middle").style("font-size", "10.5px").text((d) => d[0]);
   }
   el.querySelectorAll("[data-funds]").forEach((b) => b.addEventListener("click", () => {
     price = b.dataset.funds;
@@ -543,13 +585,37 @@ export function treemap(el, data) {
     g.append("rect").attr("width", (d) => d.x1 - d.x0).attr("height", (d) => d.y1 - d.y0).attr("rx", 3)
       .style("fill", (d) => `var(--rg-${d.data.c.region})`).style("fill-opacity", (d, i) => (i < 5 ? 1 : 0.62));
     tipOn(g, (d) => `<b>${esc(d.data.name)}</b>${row("кошти 2015–2025", fmtMln(d.data.mln) + " грн")}${row("частка", fmt1(d.data.pct) + "%")}<div class="hint">Клік — профіль міста</div>`);
-    const big = (d) => d.x1 - d.x0 > 160 && d.y1 - d.y0 > 90;
-    const fit = function (d) { if (this.getComputedTextLength() > d.x1 - d.x0 - 14) this.remove(); };
-    g.filter((d) => d.y1 - d.y0 > 26).append("text").attr("class", "tm-n").attr("x", 8).attr("y", (d) => (big(d) ? 24 : 18))
-      .style("font-size", (d) => (big(d) ? "18px" : "12px")).text((d) => d.data.name).each(fit);
-    g.filter((d) => d.y1 - d.y0 > 46).append("text").attr("class", "tm-v").attr("x", 8)
-      .attr("y", (d) => (big(d) ? 46 : 34)).text((d) => `${fmtInt(Math.round(d.data.mln))} млн · ${fmt1(d.data.pct)}%`).each(fit);
+    g.each(function (d) { leafText(d3.select(this), d, d.x1 - d.x0, d.y1 - d.y0); });
   }
   render();
   return { render };
+}
+
+/** Підпис клітинки: пробуємо більший кегль, перенос за дефісом чи пробілом, потім вертикально */
+function leafText(g, d, w, h) {
+  const big = w > 160 && h > 90, name = d.data.name;
+  const t = g.append("text").attr("class", "tm-n");
+  const len = (txt, fs) => t.style("font-size", fs + "px").text(txt).node().getComputedTextLength();
+  const parts = name.split(/(?<=-)| /).filter(Boolean);
+  const sizes = big ? [18] : [12, 11, 10, 9];
+  let lines = null, fs = 0, rot = false;
+  for (fs of sizes) if (h > fs + 8 && len(name, fs) <= w - 12) { lines = [name]; break; }
+  if (!lines && parts.length > 1) for (fs of sizes) if (h > 2 * fs + 10 && parts.every((p) => len(p, fs) <= w - 12)) { lines = parts; break; }
+  if (!lines) for (fs of sizes) if (w > fs + 6 && len(name, fs) <= h - 10) { lines = [name]; rot = true; break; }
+  t.text(null);
+  if (!lines) { t.remove(); return; }
+  if (rot) {
+    t.attr("transform", `translate(${w / 2 + fs * 0.35},${h - 6}) rotate(-90)`).text(name);
+    return;
+  }
+  const y0 = big ? 24 : fs + 5, x = big ? 8 : 6;
+  t.selectAll("tspan").data(lines).join("tspan").attr("x", x).attr("y", (p, i) => y0 + i * (fs + 2)).text((p) => p);
+  const yv = y0 + (lines.length - 1) * (fs + 2) + (big ? 22 : 15);
+  if (h < yv + 5) return;
+  const v = g.append("text").attr("class", "tm-v").attr("x", x).attr("y", yv);
+  for (const txt of [`${fmtInt(Math.round(d.data.mln))} млн · ${fmt1(d.data.pct)}%`, `${fmtInt(Math.round(d.data.mln))} млн`]) {
+    v.text(txt);
+    if (v.node().getComputedTextLength() <= w - 10) return;
+  }
+  v.remove();
 }

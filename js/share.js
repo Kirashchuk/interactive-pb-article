@@ -44,7 +44,10 @@ function renderTiles({ summary, periods }) {
 /* --------------------------------------------- профілі міст (ТОП-12) */
 function profilesChart({ profiles }) {
   const data = profiles.slice(0, 12);
-  const W = 560, ROW = 26, M = { t: 6, r: 74, b: 24, l: 128 };
+  // На телефоні малюємо в реальній ширині, щоб підписи не зменшувалися разом із графіком
+  const W = Math.min(560, Math.max(280, document.querySelector('#share-profiles').clientWidth || 560));
+  const slim = W < 480;
+  const ROW = 26, M = { t: 6, r: slim ? 52 : 74, b: 24, l: slim ? 112 : 128 };
   const IH = data.length * ROW;
   const H = IH + M.t + M.b;
   const IW = W - M.l - M.r;
@@ -89,9 +92,9 @@ function profilesChart({ profiles }) {
 
   g.append('line').attr('x1', 0).attr('x2', 0).attr('y1', 0).attr('y2', IH)
     .style('stroke', 'var(--baseline)').style('stroke-width', 1);
-  g.append('text').attr('x', 0).attr('y', IH + 16)
+  g.append('text').attr('x', slim ? -M.l : 0).attr('y', IH + 16)
     .style('font-family', 'var(--sans)').style('font-size', '9.5px').style('fill', 'var(--muted)')
-    .text('середня частка зіставних років, % видатків міста · клік по смузі закріплює місто');
+    .text(`середня частка зіставних років, % видатків міста${slim ? '' : ' · клік по смузі закріплює місто'}`);
 
   const ro = readout('#pin-profiles');
   let pinned = null;

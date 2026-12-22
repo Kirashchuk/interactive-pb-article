@@ -1,11 +1,11 @@
 /**
  * Картографічний синтез: три карти міст (рік першого циклу, довоєнна ресурсна частка,
  * міжрічна сталість частки). Картооснова — та сама, що в презентації
- * (presentation/js/map.js: baseMap, labelPos): сусіди, море, річки, градусна сітка
+ * (presentation/js/map.js: baseMap, cityLabels): сусіди, море, річки, градусна сітка
  * з підписами на рамці, масштабна лінійка. Усі кольори — токени css/style.css,
  * тож карти перемикаються разом зі світлою й темною темою без перемальовування.
  */
-import { setGeo, baseMap, labelPos } from '../presentation/js/map.js';
+import { setGeo, baseMap, cityLabels } from '../presentation/js/map.js';
 import { showTooltip, hideTooltip } from './tooltip.js';
 
 const num = (digits) => {
@@ -105,17 +105,6 @@ const FALLBACK_PNG = {
 
 const key = (name) => name.replace(/[’']/g, "'");
 
-/** labelPos з презентації: у її таблиці апострофи записано по-різному (Кам’янське / Слов'янськ) */
-function placeLabel(name, r) {
-  const fallback = labelPos('', r);
-  const same = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
-  for (const n of [name, name.replace(/’/g, "'"), name.replace(/'/g, '’')]) {
-    const p = labelPos(n, r);
-    if (!same(p, fallback)) return p;
-  }
-  return fallback;
-}
-
 function classOf(spec, c) {
   const v = spec.value(c);
   if (v == null) return -1;
@@ -174,48 +163,13 @@ function drawMap(svgEl, spec, cities) {
     })
     .on('pointerleave', hideTooltip);
 
-  // Підписи: позиція — labelPos з презентації. За пріоритетом (згадані в тексті, потім за людністю):
-  // якщо підпис виходить за рамку або перекриває інший підпис чи позначку — пробуємо запасні позиції,
-  // а не вмістився ніде — не показуємо. Значення решти міст — у тултипі й таблиці під картою.
+  // Підписи без накладань; першими ставляться міста, згадані в тексті картки, далі — за людністю
   const keyRank = new Map(spec.keyNames.map((n, i) => [key(n), i]));
-  const prio = (c) => (keyRank.has(key(c.name)) ? keyRank.get(key(c.name)) - 1e9 : -c.pop);
-  const narrow = m.w < 560;
-  const labels = m.top.append('g').attr('aria-hidden', 'true').selectAll('text')
-    .data(cities.slice().sort((a, b) => prio(a) - prio(b))).join('text')
-    .attr('class', (c) => 'clbl' + (narrow || c.pop < 200000 ? ' small' : ''))
-    .text((c) => c.name);
-  const marks = cities.map((c) => { const [x, y] = xy(c); return { c, x, y, b: { x0: x - r, y0: y - r, x1: x + r, y1: y + r } }; });
-  const hit = (a, b) => a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1;
-  const dist = (mk, b) => Math.hypot(Math.max(b.x0 - mk.x, 0, mk.x - b.x1), Math.max(b.y0 - mk.y, 0, mk.y - b.y1));
-  const inside = (b) => b.x0 >= 2 && b.x1 <= m.w - 2 && b.y0 >= 2 && b.y1 <= m.h - 2;
-  const placed = [];
-  labels.each(function (c) {
-    const [x, y] = xy(c);
-    const own = marks.find((mk) => mk.c === c);
-    // Сусіди, що злилися з власною позначкою (Бровари біля Києва), не заважають, якщо не перекриті
-    const others = marks.filter((mk) => mk.c !== c);
-    const rivals = others.filter((mk) => Math.hypot(mk.x - x, mk.y - y) >= 2 * r);
-    const t = d3.select(this);
-    const fits = ([dx, dy, anchor]) => {
-      t.attr('x', x + dx).attr('y', y + dy).attr('text-anchor', anchor);
-      const bb = this.getBBox();
-      const b = { x0: bb.x - 1, y0: bb.y, x1: bb.x + bb.width + 1, y1: bb.y + bb.height };
-      if (!inside(b) || placed.some((p) => hit(p, b)) || others.some((mk) => hit(mk.b, b))) return false;
-      // Найближчою до підпису має бути власна позначка — інакше його прочитають як підпис сусіда
-      const d = dist(own, b);
-      if (rivals.some((mk) => dist(mk, b) <= d)) return false;
-      placed.push(b);
-      return true;
-    };
-    if (![placeLabel(c.name, r), ...altSlots(r)].some(fits)) t.remove();
-  });
-}
-
-/** Запасні позиції з тією ж геометрією, що в labelPos: r, l, t, b, tr, tl, br, bl */
-function altSlots(r) {
-  const g = r + 4, d = g * 0.7;
-  return [[g, 4, 'start'], [-g, 4, 'end'], [0, -g - 2, 'middle'], [0, g + 10, 'middle'],
-    [d, -d - 1, 'start'], [-d, -d - 1, 'end'], [d, d + 9, 'start'], [-d, d + 9, 'end']];
+  cityLabels(m.top, cities, m.proj, () => r, {
+    small: (c) => m.w < 560 || c.pop < 200000,
+    prio: (c) => (keyRank.has(key(c.name)) ? keyRank.get(key(c.name)) - 1e9 : -c.pop),
+    leader: m.w > 700,
+  }).attr('aria-hidden', 'true');
 }
 
 function buildLegend(el, spec, cities) {

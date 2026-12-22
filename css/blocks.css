@@ -100,6 +100,8 @@
 .pb-block .city.hl { stroke: var(--amber) !important; stroke-width: 3 !important; }
 .pb-block .clbl { font: 600 11.5px/1 var(--f-body); fill: var(--ink); paint-order: stroke; stroke: var(--halo); stroke-width: 3.4px; stroke-linejoin: round; pointer-events: none; transition: opacity .25s; }
 .pb-block .clbl.dim { opacity: .15; }
+.pb-block .clbl-ln { stroke: var(--ink-2); stroke-width: .9; opacity: .7; pointer-events: none; }
+.pb-block .clbl-ln.dim { opacity: .1; }
 .pb-block .clbl.small { font-size: 10.5px; font-weight: 500; }
 .pb-block .occ-x { stroke: var(--alert); stroke-width: 2; stroke-linecap: round; pointer-events: none; }
 
@@ -129,7 +131,7 @@
 /* правила конкурсів */
 .pb-block .rules-vis { display: flex; flex-direction: column; gap: 18px; height: auto; }
 .pb-block .caps-svg { width: 100%; height: 280px; display: block; }
-.pb-block .platforms-svg { width: 100%; height: 64px; display: block; }
+.pb-block .platforms-svg { width: 100%; height: 74px; display: block; }
 
 /* логіки */
 .pb-block .fung { display: flex; flex-direction: column; gap: 8px; }
@@ -162,9 +164,9 @@
 .pb-block .mq { text-align: left; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; padding: 9px 10px; cursor: pointer; display: flex; flex-direction: column; gap: 6px; min-width: 0; font: inherit; color: inherit; }
 .pb-block .mq:hover { border-color: var(--accent); }
 .pb-block .mq[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--accent-soft); }
-.pb-block .mq-top { display: flex; align-items: center; gap: 8px; }
+.pb-block .mq-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
 .pb-block .mq-top b { font: 600 22px/1 var(--f-disp); }
-.pb-block .mq-top em { font-style: normal; font: 500 11px var(--f-mono); color: var(--muted); margin-left: auto; }
+.pb-block .mq-top em { font: 500 11px/1.2 var(--f-mono); font-style: normal; color: var(--muted); }
 .pb-block .mq-c { font-size: 11.5px; color: var(--ink-2); line-height: 1.35; }
 
 /* тематика */
@@ -277,3 +279,6 @@
 }
 .hero-atlas:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-1px); }
 .hero-atlas:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* підпис із обвідкою: читається поверх ліній і смуг */
+.pb-block .halo { paint-order: stroke; stroke: var(--surface); stroke-width: 3.4px; stroke-linejoin: round; }

@@ -164,6 +164,25 @@ function readout(cardSel) {
 }
 const DIM = 0.16;
 
+/** Смуга воєнних років: з'являється, коли прогортання доходить до 2022-го */
+function warBand(g, x0) {
+  const b = g.append('rect').attr('x', x0).attr('width', IW - x0 + 4).attr('y', -4).attr('height', IH + 4)
+    .style('fill', 'var(--alert-soft)').style('opacity', 0).style('transition', 'opacity .4s');
+  return (year) => b.style('opacity', year >= 2022 ? 0.6 : 0);
+}
+/** Позначка активного року: вертикальна лінія й підпис значення з обвідкою */
+function yearMark(g) {
+  const m = g.append('g').style('pointer-events', 'none');
+  const l = m.append('line').attr('y2', IH).style('stroke', 'var(--ink-2)').style('stroke-width', 1).style('stroke-dasharray', '2 3').style('opacity', 0.55);
+  const t = m.append('text').style('font-family', 'var(--mono)').style('font-size', '11.5px').style('font-weight', '700').style('fill', 'var(--ink)')
+    .style('paint-order', 'stroke').style('stroke', 'var(--surface)').style('stroke-width', '3.6px').style('stroke-linejoin', 'round');
+  return (px, py, text) => {
+    const right = px > IW - 34;
+    l.attr('x1', px).attr('x2', px).attr('y1', Math.max(0, py));
+    t.attr('x', right ? px + 4 : px).attr('y', Math.max(3, py - 9)).attr('text-anchor', right ? 'end' : px < 16 ? 'start' : 'middle').text(text);
+  };
+}
+
 /* --------------------------------------------------------- 1. кошти (лінія) */
 function amountChart(series, onPin) {
   const g = baseSVG('#sc-amount', 'Кошти бюджетів участі за роками');
@@ -177,6 +196,7 @@ function amountChart(series, onPin) {
     .style('font-family', 'var(--mono)').style('font-size', '10px').style('fill', 'var(--muted)')
     .text('млн грн');
 
+  const band = warBand(g, x(2022) - x.step() / 2);
   const line = d3.line().x((d) => x(d.year)).y((d) => y(d.amount)).curve(d3.curveMonotoneX);
   const solidPath = g.append('path').style('fill', 'none').style('stroke', 'var(--s1)')
     .style('stroke-width', 2).style('stroke-linecap', 'round').style('stroke-linejoin', 'round');
@@ -191,9 +211,7 @@ function amountChart(series, onPin) {
     .style('fill', 'transparent').style('cursor', 'pointer').attr('tabindex', 0).attr('role', 'button')
     .attr('aria-label', (d) => `${d.year}: кошти ${fmtUAH(d.amount)}`);
 
-  const label = g.append('text').attr('text-anchor', 'middle')
-    .style('font-family', 'var(--mono)').style('font-size', '11px').style('font-weight', '600')
-    .style('fill', 'var(--ink)').style('pointer-events', 'none');
+  const mark = yearMark(g);
 
   const ro = readout('#pin-amount');
   const tip = (event, d) => { showTooltip(event, { title: `${d.year} рік`,
@@ -216,11 +234,11 @@ function amountChart(series, onPin) {
         .style('opacity', (d) => (pinnedYear == null || d.year === pinnedYear) ? 1 : DIM);
       solidPath.style('opacity', pinnedYear == null ? 1 : 0.35);
       dashPath.style('opacity', pinnedYear == null ? 1 : 0.35);
-      if (pinnedYear != null && pinnedYear <= activeYear) {
-        const d = series.find((s) => s.year === pinnedYear);
-        label.attr('x', x(d.year)).attr('y', y(d.amount) - 12).text(fmtInt(d.amount / 1e6)).style('display', null);
-        ro.show(`${d.year}: кошти ${fmtUAH(d.amount)}`);
-      } else { label.style('display', 'none'); ro.hide(); }
+      band(activeYear);
+      const pinned = pinnedYear != null && pinnedYear <= activeYear;
+      const cur = series.find((s) => s.year === (pinned ? pinnedYear : activeYear));
+      mark(x(cur.year), y(cur.amount), fmtInt(cur.amount / 1e6));
+      if (pinned) ro.show(`${cur.year}: кошти ${fmtUAH(cur.amount)}`); else ro.hide();
     },
   };
 }
@@ -246,6 +264,7 @@ function barsChart(series, onPin) {
   const bw = Math.min(9, (x.bandwidth() - 2) / 2);
   const groupW = bw * 2 + 2;
   const start = (x.bandwidth() - groupW) / 2;
+  const band = warBand(g, x(2022) - (x.step() - x.bandwidth()) / 2);
   const appG = g.append('g'), winG = g.append('g');
   const appBars = appG.selectAll('rect').data(series).join('rect')
     .attr('x', (d) => x(d.year) + start).attr('width', bw).attr('rx', 2).style('fill', 'var(--s1)');
@@ -260,6 +279,7 @@ function barsChart(series, onPin) {
     .style('fill', 'transparent').style('cursor', 'pointer').attr('tabindex', 0).attr('role', 'button')
     .attr('aria-label', (d) => `${d.year}: заявок ${fmtInt(d.applications)}, переможців ${fmtInt(d.winners)}`);
 
+  const mark = yearMark(g);
   const ro = readout('#pin-bars');
   const tip = (event, d) => { showTooltip(event, { title: `${d.year} рік`,
     rows: [['Заявки', fmtInt(d.applications), 'var(--s1)'], ['Переможці', fmtInt(d.winners), 'var(--s2)']],
@@ -282,6 +302,11 @@ function barsChart(series, onPin) {
         .attr('y', (d) => d.year <= activeYear ? y(d.winners) : IH)
         .attr('height', (d) => H0(d, 'winners'))
         .style('opacity', op);
+      band(activeYear);
+      const cur = series.find((s) => s.year === (pinnedYear != null && pinnedYear <= activeYear ? pinnedYear : activeYear));
+      // Підпис ширший за стовпчик: піднімаємо його над сусідніми роками того ж періоду
+      const near = series.filter((s) => s.year <= activeYear && Math.abs(s.year - cur.year) <= 2 && (s.year > 2021) === (cur.year > 2021));
+      mark(xp(cur.year), y(d3.max(near, (s) => s.applications)), `${fmtInt(cur.applications)} → ${fmtInt(cur.winners)}`);
       if (pinnedYear != null && pinnedYear <= activeYear) {
         const d = series.find((s) => s.year === pinnedYear);
         const rate = d.applications ? ` · успішність ${Math.round(100 * d.winners / d.applications)} %` : '';
@@ -306,6 +331,7 @@ function coverageChart(series, onPin) {
     .text('рамка: 35 міст');
   drawXAxis(g, x, years);
 
+  const band = warBand(g, x(2022) - x.step() / 2);
   const area = d3.area().x((d) => x(d.year)).y0(IH).y1((d) => y(d.activeCities)).curve(d3.curveMonotoneX);
   const line = d3.line().x((d) => x(d.year)).y((d) => y(d.activeCities)).curve(d3.curveMonotoneX);
   const areaPath = g.append('path').style('fill', 'var(--s1)').style('fill-opacity', 0.1);
@@ -321,6 +347,7 @@ function coverageChart(series, onPin) {
     .style('fill', 'transparent').style('cursor', 'pointer').attr('tabindex', 0).attr('role', 'button')
     .attr('aria-label', (d) => `${d.year}: міст із переможцями ${fmtInt(d.activeCities)} з 35`);
 
+  const mark = yearMark(g);
   const ro = readout('#pin-coverage');
   const tip = (event, d) => { showTooltip(event, { title: `${d.year} рік`,
     rows: [['Міст із переможцями', fmtInt(d.activeCities), 'var(--s1)']],
@@ -341,6 +368,9 @@ function coverageChart(series, onPin) {
         .attr('r', (d) => d.year === pinnedYear ? 5.5 : 3.5).style('fill', 'var(--s1)')
         .style('opacity', (d) => (pinnedYear == null || d.year === pinnedYear) ? 1 : DIM);
       [areaPath, solidPath, dashPath].forEach((p) => p.style('opacity', pinnedYear == null ? 1 : 0.4));
+      band(activeYear);
+      const cur = series.find((s) => s.year === (pinnedYear != null && pinnedYear <= activeYear ? pinnedYear : activeYear));
+      mark(x(cur.year), y(cur.activeCities), fmtInt(cur.activeCities));
       if (pinnedYear != null && pinnedYear <= activeYear) {
         const d = series.find((s) => s.year === pinnedYear);
         ro.show(`${d.year}: міст із переможцями ${fmtInt(d.activeCities)} з 35`);
@@ -366,14 +396,6 @@ function stripChart(obs, byYear, onPinObs, onPinYear) {
       .style('font-variant-numeric', 'tabular-nums').style('fill', 'var(--muted)')
       .text((100 * v).toLocaleString('uk-UA', { maximumFractionDigits: 2 }));
   }
-  // Пороги
-  const thr = { 0.005: 'мін. 0,5 %', 0.01: 'зрілий 1 %' };
-  for (const t of [0.005, 0.01]) {
-    g.append('line').attr('x1', 0).attr('x2', IW).attr('y1', y(t)).attr('y2', y(t))
-      .style('stroke', 'var(--baseline)').style('stroke-width', 1).style('stroke-dasharray', '2 4');
-    g.append('text').attr('x', IW).attr('y', y(t) - 3).attr('text-anchor', 'end')
-      .style('font-family', 'var(--sans)').style('font-size', '9.5px').style('fill', 'var(--muted)').text(thr[t]);
-  }
   g.append('line').attr('x1', 0).attr('x2', IW).attr('y1', IH).attr('y2', IH)
     .style('stroke', 'var(--baseline)').style('stroke-width', 1);
   g.append('g').selectAll('text').data(years).join('text')
@@ -394,6 +416,10 @@ function stripChart(obs, byYear, onPinObs, onPinYear) {
   const medDots = g.append('g').selectAll('circle').data(byYear).join('circle')
     .attr('cx', (d) => x(d.year)).attr('cy', (d) => y(d.median)).attr('r', 3)
     .style('fill', 'var(--s2)').style('stroke', 'var(--surface)').style('stroke-width', 1.5);
+
+  // Підпис останньої відкритої медіани (бурштинова лінія)
+  const medLbl = g.append('text').attr('text-anchor', 'middle').style('font-family', 'var(--mono)').style('font-size', '11px').style('font-weight', '700')
+    .style('fill', 'var(--ink)').style('paint-order', 'stroke').style('stroke', 'var(--surface)').style('stroke-width', '3.6px').style('pointer-events', 'none');
 
   const ro = readout('#pin-strip');
   const tipObs = (event, d) => showTooltip(event, { title: `${d.city} · ${d.year}`,
@@ -431,6 +457,9 @@ function stripChart(obs, byYear, onPinObs, onPinYear) {
       const shownYears = byYear.filter((d) => d.year <= activeYear);
       medPath.attr('d', shownYears.length > 1 ? medLine(shownYears) : null);
       medDots.style('display', (d) => d.year <= activeYear ? null : 'none');
+      const lastMed = shownYears[shownYears.length - 1];
+      medLbl.style('display', lastMed ? null : 'none');
+      if (lastMed) medLbl.attr('x', x(lastMed.year)).attr('y', y(lastMed.median) - 9).text(`медіана ${(100 * lastMed.median).toFixed(2).replace('.', ',')} %`);
       dots.each(function (d, i) {
         const sel = d3.select(this);
         const revealed = d.year <= activeYear;

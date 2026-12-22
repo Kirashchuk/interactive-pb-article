@@ -8,6 +8,7 @@ import { initIntl } from './intl.js';
 import { initContours } from './sheet.js';
 import { initAtlas } from './atlas.js';
 import { initToc } from './toc.js';
+import { setGeo } from '../presentation/js/map.js';
 
 async function main() {
   initTheme();
@@ -24,7 +25,7 @@ async function main() {
     });
     [data, geo, analytics] = await Promise.all([
       load('data/pb_data.json'),
-      load('data/ukraine_oblasts.geojson'),
+      load('presentation/data/geo.json'),
       load('data/analytics.json'),
     ]);
   } catch (err) {
@@ -35,7 +36,8 @@ async function main() {
   const dateEl = document.getElementById('data-date');
   if (dateEl) dateEl.textContent = data.meta.generated;
 
-  initExplorer(data, geo);
+  setGeo(geo);
+  initExplorer(data);
   initScrolly(data, analytics);
   initShare(analytics);
   initIntl(analytics);

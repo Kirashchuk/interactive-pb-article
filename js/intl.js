@@ -73,7 +73,10 @@ function comparisonChart({ summary, international, barcelona }) {
     },
   ];
 
-  const W = 760, ROW = 40, M = { t: 8, r: 84, b: 26, l: 190 };
+  // На телефоні малюємо в реальній ширині, щоб підписи не зменшувалися разом із графіком
+  const W = Math.min(760, Math.max(280, document.querySelector('#intl-chart').clientWidth || 760));
+  const slim = W < 520;
+  const ROW = 40, M = { t: 8, r: slim ? 58 : 84, b: 26, l: slim ? 144 : 190 };
   const IH = items.length * ROW;
   const H = IH + M.t + M.b;
   const IW = W - M.l - M.r;
@@ -88,7 +91,7 @@ function comparisonChart({ summary, international, barcelona }) {
   const y = d3.scaleBand().domain(items.map((d) => d.name)).range([0, IH]).padding(0.42);
 
   // Вертикальна сітка (0,25 кроки)
-  for (const v of [0.0025, 0.005, 0.0075, 0.01]) {
+  for (const v of slim ? [0.005, 0.01] : [0.0025, 0.005, 0.0075, 0.01]) {
     g.append('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', 0).attr('y2', IH)
       .style('stroke', 'var(--grid)').style('stroke-width', 1);
     g.append('text').attr('x', x(v)).attr('y', IH + 16).attr('text-anchor', 'middle')

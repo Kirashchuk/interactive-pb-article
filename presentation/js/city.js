@@ -9,12 +9,17 @@ const YEARS = d3.range(2015, 2026);
 export function setCityData(d) { DATA = d; }
 
 export function openCity(name) {
-  const c = DATA.cities.find((x) => x.name === name);
+  const c = DATA?.cities.find((x) => x.name === name);
   if (!c) return;
   const dr = document.getElementById("drawer");
   lastFocus = document.activeElement;
   const tot = DATA.totals.cityTotals.find((x) => x.name === name);
   const votes = Object.entries(c.votes || {});
+  // Місце серед міст із даними: 1 — найбільше значення
+  const place = (get) => {
+    const v = DATA.cities.map(get).filter((x) => x != null), own = get(c);
+    return own == null ? "" : `<em>місце ${v.filter((x) => x > own).length + 1} з ${v.length}</em>`;
+  };
   dr.innerHTML = `
     <button type="button" class="x" aria-label="Закрити профіль">×</button>
     <div><div class="kick">${esc(c.oblast)}</div><h3>${esc(c.name)}</h3></div>
@@ -26,11 +31,12 @@ export function openCity(name) {
     <div class="facts">
       <div class="fact"><b>${c.first}</b><span>перший рік бюджету участі</span></div>
       <div class="fact"><b>${c.winYears}</b><span>років із переможцями, 2015–2025</span></div>
-      <div class="fact"><b>${fmtPct(c.share)}</b><span>зважена частка у видатках, 2018–2021</span></div>
-      <div class="fact"><b>${c.uah == null ? "—" : fmt1(c.uah)}</b><span>грн на мешканця на рік</span></div>
-      <div class="fact"><b>${c.appsK == null ? "—" : String(c.appsK).replace(".", ",")}</b><span>заявок на 1 тис. мешканців</span></div>
-      <div class="fact"><b>${tot ? fmtMln(tot.mln) : "—"}</b><span>документованих коштів, 2015–2025</span></div>
+      <div class="fact"><b>${fmtPct(c.share)}</b><span>зважена частка у видатках, 2018–2021</span>${place((x) => x.share)}</div>
+      <div class="fact"><b>${c.uah == null ? "—" : fmt1(c.uah)}</b><span>грн на мешканця на рік</span>${place((x) => x.uah)}</div>
+      <div class="fact"><b>${c.appsK == null ? "—" : String(c.appsK).replace(".", ",")}</b><span>заявок на 1 тис. мешканців</span>${place((x) => x.appsK)}</div>
+      <div class="fact"><b>${tot ? fmtMln(tot.mln) : "—"}</b><span>документованих коштів, 2015–2025</span>${tot ? `<em>місце ${DATA.totals.cityTotals.filter((x) => x.mln > tot.mln).length + 1} з ${DATA.totals.cityTotals.filter((x) => x.mln > 0).length}</em>` : ""}</div>
     </div>
+    ${document.getElementById("cmp-strips") ? '<button type="button" class="x-cmp">Порівняти з іншими містами</button>' : ""}
     <div class="sub">Переможці за роками</div>
     <svg class="spark" id="drawer-spark" role="img" aria-label="Кількість переможців за роками"></svg>
     <div class="sub">Типологія</div>
@@ -48,6 +54,7 @@ export function openCity(name) {
   dr.inert = false;
   dr.querySelector(".x").addEventListener("click", closeCity);
   dr.querySelector(".x").focus();
+  dr.querySelector(".x-cmp")?.addEventListener("click", () => { closeCity(); document.dispatchEvent(new CustomEvent("pb:compare", { detail: c.name })); });
   spark(c);
 }
 
@@ -81,3 +88,45 @@ function spark(c) {
 }
 
 document.addEventListener("deck:escape", closeCity);
+
+// ---------- пошук міста: кнопка або клавіша «/» ----------
+const plain = (t) => t.toLowerCase().replace(/[’'ʼ`]/g, "").replace(/-/g, " ");
+export function initCitySearch(buttons) {
+  const dlg = document.createElement("dialog");
+  dlg.className = "x-find";
+  dlg.setAttribute("aria-label", "Пошук міста");
+  dlg.innerHTML = `<form method="dialog"><input type="search" placeholder="Назва міста або області" aria-label="Назва міста або області" autocomplete="off" spellcheck="false">
+    <ul role="listbox" aria-label="Знайдені міста"></ul><p class="x-none" hidden>Такого міста серед 35 досліджених немає.</p></form>`;
+  document.body.appendChild(dlg);
+  const input = dlg.querySelector("input"), list = dlg.querySelector("ul"), none = dlg.querySelector(".x-none");
+  let cur = 0;
+  const items = () => [...list.children];
+  const mark = (i) => {
+    const all = items();
+    if (!all.length) return;
+    cur = (i + all.length) % all.length;
+    all.forEach((li, k) => li.setAttribute("aria-selected", String(k === cur)));
+    all[cur].scrollIntoView({ block: "nearest" });
+  };
+  const choose = (name) => { dlg.close(); openCity(name); };
+  function fill() {
+    const q = plain(input.value.trim());
+    const hit = DATA.cities.filter((c) => !q || plain(c.name).includes(q) || plain(c.oblast).startsWith(q))
+      .sort((a, b) => plain(b.name).startsWith(q) - plain(a.name).startsWith(q) || a.name.localeCompare(b.name, "uk"));
+    list.innerHTML = hit.map((c) => `<li role="option" data-n="${esc(c.name)}"><b>${esc(c.name)}</b><span>${esc(c.oblast)}</span></li>`).join("");
+    items().forEach((li) => li.addEventListener("click", () => choose(li.dataset.n)));
+    none.hidden = hit.length > 0;
+    mark(0);
+  }
+  input.addEventListener("input", fill);
+  input.addEventListener("keydown", (e) => {
+    if (e.key === "ArrowDown") { e.preventDefault(); mark(cur + 1); } else if (e.key === "ArrowUp") { e.preventDefault(); mark(cur - 1); } else if (e.key === "Enter") { e.preventDefault(); const li = items()[cur]; if (li) choose(li.dataset.n); }
+  });
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  const open = () => { if (!DATA || dlg.open) return; input.value = ""; fill(); dlg.showModal(); input.focus(); };
+  buttons.forEach((b) => b?.addEventListener("click", open));
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey || /^(input|textarea|select)$/i.test(e.target.tagName || "")) return;
+    if (e.code === "Slash") { e.preventDefault(); open(); }
+  });
+}
